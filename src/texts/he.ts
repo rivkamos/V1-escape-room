@@ -60,6 +60,8 @@ export const he = {
     nickname_taken: "הכינוי הזה כבר תפוס בחדר. בחרו כינוי אחר.",
     invalid_nickname: "יש לבחור כינוי באורך 1 עד 20 תווים.",
     invalid_browser_id: "לא הצלחנו לזהות את הדפדפן. רעננו את הדף ונסו שוב.",
+    // chat
+    invalid_chat_message: "אפשר לשלוח הודעה באורך 1 עד 200 תווים.",
   },
 } as const;
 
