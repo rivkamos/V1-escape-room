@@ -53,6 +53,21 @@ export const he = {
     correct: "נכון! פתרתם את החידה.",
     wrong: "עדיין לא, נסו כיוון אחר",
   },
+  /** The safe puzzle (07e, interaction type `interactive`). */
+  safe: {
+    region: "כספת עם לוח מספרים",
+    instructions: "לחצו על הספרות או הקלידו אותן במקלדת. Backspace מוחק ספרה, Escape מאפס, Enter פותח.",
+    display: (entered: string, length: number) =>
+      entered === ""
+        ? `הקוד ריק, ${length} ספרות`
+        : `הקוד: ${entered.split("").join(" ")} (${entered.length} מתוך ${length} ספרות)`,
+    keypad: "לוח המספרים",
+    delete: "מחיקה",
+    deleteLabel: "מחיקת הספרה האחרונה",
+    reset: "איפוס",
+    resetLabel: "איפוס הקוד",
+    open: "פתיחת הכספת",
+  },
   connection: {
     connecting: "מתחבר לשרת...",
     connected: "מחובר",

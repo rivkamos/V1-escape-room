@@ -8,7 +8,8 @@
  * Interaction types a puzzle may have (`puzzles.interaction_type`). Each one has a server
  * definition (src/server/modules/puzzles/types/) and a client component (src/app/puzzles/).
  * - `text`: free typing of a Hebrew answer
- * - `choice`, `order`, `image_click`, `interactive` (safe, dial, keypad): later issues
+ * - `interactive`: a safe, a code of digits entered on a keypad
+ * - `choice`, `order`, `image_click`: later issues
  */
 export const PUZZLE_TYPES = ["text", "choice", "order", "image_click", "interactive"] as const;
 export type PuzzleType = (typeof PUZZLE_TYPES)[number];
@@ -32,8 +33,20 @@ export interface TextPuzzleView extends PuzzleViewBase {
   type: "text";
 }
 
+/**
+ * A safe (`interactive`): a code of `codeLength` digits, entered on a keypad. The answer is a string
+ * of exactly that many ASCII digits (e.g. "0512"). The code itself is server-only.
+ */
+export interface InteractivePuzzleView extends PuzzleViewBase {
+  type: "interactive";
+  codeLength: number;
+}
+
+/** Most digits a safe code may have. */
+export const MAX_CODE_LENGTH = 12;
+
 /** The client-safe view of a puzzle. Later puzzle types add a member to this union. */
-export type PuzzleView = TextPuzzleView;
+export type PuzzleView = TextPuzzleView | InteractivePuzzleView;
 
 /**
  * WebSocket `puzzle_current` (server → connection or whole room): the room's current puzzle,
