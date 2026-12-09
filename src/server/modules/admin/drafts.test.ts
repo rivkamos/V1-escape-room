@@ -177,6 +177,39 @@ describe("each draft, once approved, plays in a room", () => {
     }
   });
 
+  it("all approved, they play through one room in order, from the seven species to the exit gate", async () => {
+    await loadDrafts();
+    const drafts = await listed();
+    for (const draft of drafts) await admin(`/api/admin/puzzles/${draft.id}/approve`, { method: "POST" });
+
+    const { ws, puzzle } = await newPlayer();
+    expect(puzzle).toMatchObject({ title: "שבעת המינים בפתח המערה" });
+    // The progress snapshot sent on joining: nothing solved yet.
+    expect(await ws.next("puzzle_progress")).toMatchObject({ progress: { solved: [], total: 8, finished: false } });
+    const titles: string[] = [];
+    for (const [i, draft] of drafts.entries()) {
+      const accepted = draft.acceptedAnswers as unknown[];
+      const answer = draft.type === "order" || draft.type === "image_click" ? accepted : accepted[0];
+      ws.send({ type: "puzzle_answer", puzzleId: draft.id, answer });
+      expect(await ws.next("puzzle_answer_result"), draft.title).toMatchObject({ correct: true });
+      const progress = await ws.next<{ progress: { total: number; finished: boolean } }>("puzzle_progress");
+      expect(progress.progress).toMatchObject({ total: 8, finished: i === drafts.length - 1 });
+      const next = await ws.next<{ puzzle: { title: string } | null }>("puzzle_current");
+      titles.push(next.puzzle?.title ?? "סוף");
+    }
+    expect(titles).toEqual([
+      "השבט שלא קיבל נחלה",
+      "הצופן של ירמיהו",
+      "מגלות בבל בחזרה לציון",
+      "הכספת של ספרד",
+      "ירושלים של ליטא",
+      "ההר שעליו נבנה הבית",
+      "השער הגדול",
+      "סוף",
+    ]);
+    await ws.close();
+  });
+
   it("accepts every listed spelling of the text answers, and the safe code as typed", async () => {
     await loadDrafts();
     const cases: [title: string, answers: string[]][] = [
