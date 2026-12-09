@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeClock } from "../../clock";
 import { seedPuzzle } from "../../../../test/support/puzzles";
 import { enterRoom, openRoom } from "../../../../test/support/rooms";
-import { startTestServer, type TestServer, type TestSocket } from "../../../../test/support/test-server";
+import { startTestServer, type TestServer } from "../../../../test/support/test-server";
 
 /**
  * Answer normalisation (src/server/answers), through the API: a typing puzzle accepts an answer
@@ -17,20 +17,27 @@ afterEach(async () => {
   await server.close();
 });
 
-/** A player in a room whose current typing puzzle accepts `accepted`; `verdicts` answers each typed text. */
+/** A typing puzzle that accepts `accepted`; `verdicts` answers it with each typed text. */
 async function puzzleAccepting(...accepted: string[]) {
   const puzzleId = await seedPuzzle(server, { acceptedAnswers: accepted });
-  const { code } = await openRoom(server, "שרה", "browser-sarah");
-  const { ws } = await enterRoom(server, code, "browser-sarah");
-  return { verdicts: (...typed: string[]) => verdicts(ws, puzzleId, typed) };
+  return { verdicts: (...typed: string[]) => verdicts(puzzleId, typed) };
 }
 
-/** Sends each answer in turn; returns whether each one was accepted. */
-async function verdicts(ws: TestSocket, puzzleId: string, typed: string[]): Promise<boolean[]> {
+let players = 0;
+
+/**
+ * Sends each answer from a player in a fresh room (a correct answer moves a room on to the next
+ * puzzle, so each room starts on this one); returns whether each one was accepted.
+ */
+async function verdicts(puzzleId: string, typed: string[]): Promise<boolean[]> {
   const results: boolean[] = [];
   for (const answer of typed) {
+    const browserId = `browser-${++players}`;
+    const { code } = await openRoom(server, "שרה", browserId);
+    const { ws } = await enterRoom(server, code, browserId);
     ws.send({ type: "puzzle_answer", puzzleId, answer });
     results.push((await ws.next<{ correct: boolean }>("puzzle_answer_result")).correct);
+    await ws.close();
   }
   return results;
 }

@@ -1,4 +1,4 @@
-import type { ModuleFactory } from "../../module";
+import type { AppContext, ModuleFactory } from "../../module";
 import type { Connection } from "../../ws/hub";
 import type { RoomStateFrame, RoomUpdatedFrame, RoomView } from "../../../shared/rooms";
 import { enterRoom, exitRoom, isOnline, publishToRoom, roomMember } from "./channels";
@@ -7,7 +7,9 @@ import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
 export { publishToRoom, sendToPlayer, requireRoomMember, roomMember } from "./channels";
-export { currentPuzzlePosition, touchRoom } from "./service";
+export { touchRoom } from "./service";
+export { pinCurrentPuzzle, roomPosition, roomSolves, solvePuzzle } from "./progress";
+export type { RoomPosition, Solve, SolveOutcome } from "./progress";
 
 /**
  * Rooms and game engine: create/join room, players, reconnect, progression, game clock, 24h closing.
@@ -24,24 +26,21 @@ export { currentPuzzlePosition, touchRoom } from "./service";
  *
  * Errors: joining, getting or `room_join` of a closed room → 410 / error `room_closed`.
  *
- * Wire types: src/shared/rooms.ts. Server push for other modules: ./channels.ts.
+ * Progression state (./progress.ts): the room's current puzzle (a stable puzzle id), since when it is on
+ * it, its solves (one `correct_answer` event per puzzle: solver and time) and `solvePuzzle`, which
+ * credits a solve and moves the room on atomically; after the last puzzle the room is `finished`
+ * (`finished_at` set). The puzzles module drives it (puzzle order and content live there).
+ *
+ * Wire types: src/shared/rooms.ts. Server push for other modules: ./channels.ts, `publishRoomUpdated`.
  */
 export const roomsModule: ModuleFactory = (ctx) => {
   const { db, hub } = ctx;
   let sweeps: ClosingSweeps | undefined;
 
-  /** Tells everyone in the room (but `except`) the room's current view. */
-  async function publishRoomUpdated(roomId: string, options: { except?: Connection } = {}): Promise<RoomView> {
-    const room = await getRoomView(ctx, roomId);
-    const frame: RoomUpdatedFrame = { type: "room_updated", room };
-    publishToRoom(hub, roomId, frame, options);
-    return room;
-  }
-
   /** Takes the connection out of its room; tells the room when that was the player's last connection. */
   async function leaveRoom(conn: Connection): Promise<void> {
     const member = exitRoom(hub, conn);
-    if (member && !isOnline(hub, member.playerId)) await publishRoomUpdated(member.roomId);
+    if (member && !isOnline(hub, member.playerId)) await publishRoomUpdated(ctx, member.roomId);
   }
 
   return {
@@ -81,7 +80,7 @@ export const roomsModule: ModuleFactory = (ctx) => {
           await leaveRoom(conn);
           enterRoom(hub, conn, member);
         }
-        const room = await publishRoomUpdated(member.roomId, { except: conn });
+        const room = await publishRoomUpdated(ctx, member.roomId, { except: conn });
         const frame: RoomStateFrame = { type: "room_state", room, player: { ...entry.player, online: true } };
         conn.send(frame);
         await ctx.roomJoined(conn, member);
@@ -98,6 +97,21 @@ export const roomsModule: ModuleFactory = (ctx) => {
     },
   };
 };
+
+/**
+ * Tells everyone in the room (but `except`) the room's current view. Other modules call it when they
+ * change something the view shows (e.g. the room's status when the game finishes).
+ */
+export async function publishRoomUpdated(
+  deps: Pick<AppContext, "db" | "hub">,
+  roomId: string,
+  options: { except?: Connection } = {},
+): Promise<RoomView> {
+  const room = await getRoomView(deps, roomId);
+  const frame: RoomUpdatedFrame = { type: "room_updated", room };
+  publishToRoom(deps.hub, roomId, frame, options);
+  return room;
+}
 
 /** Drops server-only fields from a room entry before it goes over HTTP. */
 function toEntry({ room, player }: Awaited<ReturnType<typeof getRoomEntry>>) {

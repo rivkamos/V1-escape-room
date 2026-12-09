@@ -117,18 +117,6 @@ export async function getRoomView({ db, hub }: Pick<RoomDeps, "db" | "hub">, roo
 }
 
 /**
- * Where the room is in the game: the 0-based position of its current puzzle in the fixed puzzle
- * order (the puzzles module maps it to a puzzle). Progression (issue #5) moves it forward.
- */
-export async function currentPuzzlePosition(db: Queryable, roomId: string): Promise<number> {
-  const { rows } = await db.query<{ current_puzzle_index: number }>("SELECT current_puzzle_index FROM rooms WHERE id = $1", [
-    roomId,
-  ]);
-  if (!rows[0]) throw new AppError(404, "room_not_found");
-  return rows[0].current_puzzle_index;
-}
-
-/**
  * Records player activity in a room: sets `last_activity_at`, which the 24h close (./closing.ts) reads.
  * Every handler of a player action calls it (join, answer, hint, chat message...), before it changes
  * anything. Throws `room_closed` when the room is closed or already idle for 24 hours (the next sweep

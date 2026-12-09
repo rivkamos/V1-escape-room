@@ -77,6 +77,14 @@ export const he = {
       putBackDone: (item: string) => `${item} חזר לפריטים שעוד לא סודרו`,
       remaining: (count: number) => (count === 1 ? "נותר פריט אחד לסדר לפני הבדיקה" : `נותרו ${count} פריטים לסדר לפני הבדיקה`),
     },
+    // shared progression (issue #5)
+    counter: (current: number, total: number) => `חידה ${current} מתוך ${total}`,
+    solvedBy: "החידה נפתרה על ידי",
+    knowledgeLabel: "מה גילינו",
+    sourcesLabel: "מקורות:",
+    closeCard: "סגירת הכרטיס",
+    alreadySolved: "החידה כבר נפתרה, ממשיכים יחד",
+    finished: "פתרתם את כל החידות במערה!",
   },
   /** The safe puzzle (07e, interaction type `interactive`). */
   safe: {
