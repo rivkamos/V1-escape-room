@@ -31,6 +31,8 @@ export interface RoomView {
   status: RoomStatus;
   /** In join order. */
   players: PlayerView[];
+  /** The shared 45-minute game clock (issue #6). */
+  clock: GameClockView;
 }
 
 /** Body of `POST /api/rooms` and `POST /api/rooms/:code/join`. */
@@ -57,3 +59,33 @@ export type RoomUpdatedFrame = { type: "room_updated"; room: RoomView };
  * activity. The connections are out of the room from then on; `room_join` answers `room_closed`.
  */
 export type RoomClosedFrame = { type: "room_closed" };
+
+/** The game clock counts down from 45 minutes; past that the game goes on and a finish is late. */
+export const GAME_DURATION_MS = 45 * 60_000;
+
+/**
+ * The room's shared game clock (issue #6), as the server measured it when it sent this view. Browsers
+ * count on locally from `elapsedMs` (no tick is pushed), so every player sees the same time.
+ *
+ * - Before the journey starts: `startedAt` and `elapsedMs` are null.
+ * - While playing: `elapsedMs` is the game time at `serverNow`; past `durationMs` it is overtime.
+ * - Once the room finished (`RoomView.status` is `finished`): the clock stops; `elapsedMs` is the total
+ *   time and `late` says whether the room got out after 45 minutes ("יצאתם באיחור").
+ */
+export interface GameClockView {
+  /** 2,700,000 (45 minutes). */
+  durationMs: number;
+  /** When the journey started (ISO), set once by the first `room_start`; null before. */
+  startedAt: string | null;
+  /** When the room solved its last puzzle (ISO); null until then. */
+  finishedAt: string | null;
+  /** The server's time when it made this view (ISO). */
+  serverNow: string;
+  /** Game time in ms at `serverNow` (the total time once finished); null before the start. */
+  elapsedMs: number | null;
+  /** More than 45 minutes went by (overtime now, or the room finished late). Exactly 45:00 is in time. */
+  late: boolean;
+}
+
+/** WebSocket `room_start` (client → server): starts the journey and its clock for the whole room. Idempotent. */
+export type RoomStartFrame = { type: "room_start" };

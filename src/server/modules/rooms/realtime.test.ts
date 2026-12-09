@@ -15,6 +15,16 @@ const openRoom = (nickname: string, browserId: string) => rooms.openRoom(server,
 const joinOverHttp = (code: string, nickname: string, browserId: string) => rooms.joinOverHttp(server, code, nickname, browserId);
 const connect = (code: string, browserId: string) => rooms.enterRoom(server, code, browserId);
 
+/** The 45-minute clock of a room nobody started yet (issue #6), as the server sees it at 10:00. */
+const NOT_STARTED = {
+  durationMs: 2_700_000,
+  startedAt: null,
+  finishedAt: null,
+  serverNow: "2026-03-01T10:00:00.000Z",
+  elapsedMs: null,
+  late: false,
+};
+
 describe("room_join", () => {
   it("sends the full room state to the player who connects", async () => {
     const { code, playerId } = await openRoom("שרה", "browser-sarah");
@@ -23,7 +33,7 @@ describe("room_join", () => {
 
     expect(state).toEqual({
       type: "room_state",
-      room: { code, status: "open", players: [{ id: playerId, nickname: "שרה", online: true }] },
+      room: { code, status: "open", players: [{ id: playerId, nickname: "שרה", online: true }], clock: NOT_STARTED },
       player: { id: playerId, nickname: "שרה", online: true },
     });
   });
@@ -38,6 +48,7 @@ describe("room_join", () => {
     const expectedRoom = {
       code,
       status: "open",
+      clock: NOT_STARTED,
       players: [
         { id: sarahId, nickname: "שרה", online: true },
         { id: rivkaId, nickname: "רבקה", online: true },
@@ -95,6 +106,7 @@ describe("leaving and reconnecting", () => {
       room: {
         code,
         status: "open",
+        clock: NOT_STARTED,
         players: [
           { id: sarahId, nickname: "שרה", online: true },
           { id: rivkaId, nickname: "רבקה", online: false },
@@ -125,6 +137,7 @@ describe("leaving and reconnecting", () => {
     const expectedRoom = {
       code,
       status: "open",
+      clock: NOT_STARTED,
       players: [
         { id: sarahId, nickname: "שרה", online: true },
         { id: rivkaId, nickname: "רבקה", online: true },
@@ -151,6 +164,7 @@ describe("leaving and reconnecting", () => {
     expect((await rivka.next("room_updated")).room).toEqual({
       code,
       status: "open",
+      clock: NOT_STARTED,
       players: [
         { id: sarahId, nickname: "שרה", online: true },
         { id: rivkaId, nickname: "רבקה", online: true },
