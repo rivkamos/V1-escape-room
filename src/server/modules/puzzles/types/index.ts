@@ -3,9 +3,11 @@ import type { Puzzle } from "../puzzle";
 import { textPuzzle } from "./text";
 import { interactivePuzzle } from "./interactive";
 import { imageClickPuzzle } from "./image-click";
+import { choicePuzzle } from "./choice";
+import { orderPuzzle } from "./order";
 
 /**
- * One interaction type of puzzle. To add a type (e.g. `choice`), write a definition next to
+ * One interaction type of puzzle. To add a type, write a definition next to
  * `text.ts`, register it below, add its view to `PuzzleView` (src/shared/puzzles.ts) and its
  * component to the client map (src/app/puzzles/index.ts).
  */
@@ -27,6 +29,8 @@ const registry: Partial<Record<PuzzleType, PuzzleTypeDefinition>> = {
   text: textPuzzle,
   interactive: interactivePuzzle,
   image_click: imageClickPuzzle,
+  choice: choicePuzzle,
+  order: orderPuzzle,
 };
 
 /** The types the server can show and check right now. */

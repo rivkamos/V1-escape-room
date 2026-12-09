@@ -9,7 +9,9 @@
  * definition (src/server/modules/puzzles/types/) and a client component (src/app/puzzles/).
  * - `text`: free typing of a Hebrew answer
  * - `interactive`: a safe, a code of digits entered on a keypad
- * - `choice`, `order`, `image_click`: later issues
+ * - `choice`: pick one option from a list
+ * - `order`: put items in the right order (drag, or select and move)
+ * - `image_click`: find objects by clicking them in a picture
  */
 export const PUZZLE_TYPES = ["text", "choice", "order", "image_click", "interactive"] as const;
 export type PuzzleType = (typeof PUZZLE_TYPES)[number];
@@ -45,8 +47,32 @@ export interface InteractivePuzzleView extends PuzzleViewBase {
 /** Most digits a safe code may have. */
 export const MAX_CODE_LENGTH = 12;
 
+/**
+ * A choice puzzle: pick one option. `options` are in the author's order and nothing marks the
+ * correct one. The answer is the chosen option's text, exactly as given here.
+ */
+export interface ChoicePuzzleView extends PuzzleViewBase {
+  type: "choice";
+  options: string[];
+}
+
+/**
+ * An ordering puzzle (chronology or matching): put every item in the right order. `items` come in a
+ * fixed shuffled order that does not depend on the correct one. The answer is every one of `items`,
+ * each once, in the player's order.
+ */
+export interface OrderPuzzleView extends PuzzleViewBase {
+  type: "order";
+  items: string[];
+}
+
 /** The client-safe view of a puzzle. Later puzzle types add a member to this union. */
-export type PuzzleView = TextPuzzleView | InteractivePuzzleView | ImageClickPuzzleView;
+export type PuzzleView =
+  | TextPuzzleView
+  | InteractivePuzzleView
+  | ImageClickPuzzleView
+  | ChoicePuzzleView
+  | OrderPuzzleView;
 
 /**
  * WebSocket `puzzle_current` (server → connection or whole room): the room's current puzzle,
@@ -56,7 +82,8 @@ export type PuzzleCurrentFrame = { type: "puzzle_current"; puzzle: PuzzleView | 
 
 /**
  * WebSocket `puzzle_answer` (client → server): a player's answer to the puzzle `puzzleId`.
- * `answer`'s shape depends on the puzzle type (`text`: a string).
+ * `answer`'s shape depends on the puzzle type (`text`: a string; `choice`: the chosen option's
+ * text; `order`: every item's text, in the player's order).
  */
 export type PuzzleAnswerFrame = { type: "puzzle_answer"; puzzleId: string; answer: unknown };
 
