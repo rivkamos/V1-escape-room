@@ -5,7 +5,7 @@ import styles from "./puzzles.module.css";
 import { TextPuzzle } from "./text-puzzle";
 import type { PuzzleProps } from "./types";
 
-export type { AnswerFeedback, PuzzleProps } from "./types";
+export type { PuzzleProps } from "./types";
 
 /**
  * The component that shows each puzzle type. To add a type, add its view to `PuzzleView`

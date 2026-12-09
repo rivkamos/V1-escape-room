@@ -2,9 +2,11 @@
 
 import { useCallback, useState } from "react";
 import type { PuzzleAnswerResultFrame, PuzzleCurrentFrame, PuzzleView } from "../shared/puzzles";
-import type { AnswerFeedback } from "../app/puzzles";
 import type { WsMessage } from "./socket";
 import { play } from "./sound";
+
+/** The last answer's verdict for the puzzle on screen, or null before any answer. */
+export type AnswerFeedback = "correct" | "wrong" | null;
 
 export type PuzzleState =
   /** Before the server has said which puzzle the room is on. */
