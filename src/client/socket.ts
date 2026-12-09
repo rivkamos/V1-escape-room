@@ -15,6 +15,10 @@ export type LiveStatus = "connecting" | "connected" | "reconnecting";
 export interface LiveSocket {
   /** Sends a frame if the socket is open; frames sent while disconnected are dropped. */
   send(message: WsMessage): void;
+  /** Call once the server has accepted the connection (e.g. sent full state): the next drop retries quickly again. */
+  resetBackoff(): void;
+  /** Drops the current connection and reconnects after the backoff. */
+  reconnect(): void;
   /** Closes for good: no more reconnects. */
   close(): void;
 }
@@ -41,6 +45,12 @@ export function openLiveSocket(handlers: {
     send(message) {
       if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
     },
+    resetBackoff() {
+      delay = RETRY_FIRST_MS;
+    },
+    reconnect() {
+      ws?.close();
+    },
     close() {
       closed = true;
       clearTimeout(retryTimer);
@@ -54,7 +64,6 @@ export function openLiveSocket(handlers: {
     const socket = openSocket(handlers.onMessage);
     ws = socket;
     socket.addEventListener("open", () => {
-      delay = RETRY_FIRST_MS;
       handlers.onStatus("connected");
       handlers.onOpen(live);
     });

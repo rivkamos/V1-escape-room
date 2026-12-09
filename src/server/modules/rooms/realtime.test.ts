@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeClock } from "../../clock";
-import { startTestServer, type TestServer, type TestSocket } from "../../../../test/support/test-server";
+import * as rooms from "../../../../test/support/rooms";
+import { startTestServer, type TestServer } from "../../../../test/support/test-server";
 
 let server: TestServer;
 beforeEach(async () => {
@@ -10,27 +11,9 @@ afterEach(async () => {
   await server.close();
 });
 
-/** Opens a room over HTTP; returns its code and the creator's player id. */
-async function openRoom(nickname: string, browserId: string): Promise<{ code: string; playerId: string }> {
-  const res = await server.request("/api/rooms", { method: "POST", body: { nickname, browserId } });
-  expect(res.status).toBe(201);
-  const body = await res.json();
-  return { code: body.room.code, playerId: body.player.id };
-}
-
-/** Joins a room over HTTP; returns the player id. */
-async function joinOverHttp(code: string, nickname: string, browserId: string): Promise<string> {
-  const res = await server.request(`/api/rooms/${code}/join`, { method: "POST", body: { nickname, browserId } });
-  expect(res.status).toBe(200);
-  return (await res.json()).player.id;
-}
-
-/** Connects a socket and enters the room with it; returns the socket and the full state it received. */
-async function connect(code: string, browserId: string): Promise<{ ws: TestSocket; state: Record<string, unknown> }> {
-  const ws = await server.connectWs();
-  ws.send({ type: "room_join", code, browserId });
-  return { ws, state: await ws.next("room_state") };
-}
+const openRoom = (nickname: string, browserId: string) => rooms.openRoom(server, nickname, browserId);
+const joinOverHttp = (code: string, nickname: string, browserId: string) => rooms.joinOverHttp(server, code, nickname, browserId);
+const connect = (code: string, browserId: string) => rooms.enterRoom(server, code, browserId);
 
 describe("room_join", () => {
   it("sends the full room state to the player who connects", async () => {
@@ -232,6 +215,23 @@ describe("room isolation", () => {
     });
     expect(await moshe.next("room_updated")).toMatchObject({
       room: { code: second.code, players: [{ nickname: "משה", online: true }, { nickname: "שרה", online: true }] },
+    });
+  });
+});
+
+describe("joining the same room twice on one connection", () => {
+  it("never shows the player offline in between", async () => {
+    const { code } = await openRoom("שרה", "browser-sarah");
+    await joinOverHttp(code, "רבקה", "browser-rivka");
+    const rivka = (await connect(code, "browser-rivka")).ws;
+    const sarah = (await connect(code, "browser-sarah")).ws;
+    await rivka.next("room_updated"); // Sarah came online
+
+    sarah.send({ type: "room_join", code, browserId: "browser-sarah" });
+    await sarah.next("room_state");
+
+    expect(await rivka.next("room_updated")).toMatchObject({
+      room: { players: [{ nickname: "שרה", online: true }, { nickname: "רבקה", online: true }] },
     });
   });
 });

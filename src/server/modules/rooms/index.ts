@@ -1,6 +1,7 @@
 import type { ModuleFactory } from "../../module";
 import type { Connection } from "../../ws/hub";
-import { enterRoom, exitRoom, isOnline, publishToRoom } from "./channels";
+import type { RoomStateFrame, RoomUpdatedFrame, RoomView } from "../../../shared/rooms";
+import { enterRoom, exitRoom, isOnline, publishToRoom, roomMember } from "./channels";
 import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
@@ -25,10 +26,17 @@ export const roomsModule: ModuleFactory = (ctx) => {
   const { db, hub } = ctx;
 
   /** Tells everyone in the room (but `except`) the room's current view. */
-  async function publishRoomUpdated(roomId: string, options: { except?: Connection } = {}) {
+  async function publishRoomUpdated(roomId: string, options: { except?: Connection } = {}): Promise<RoomView> {
     const room = await getRoomView(ctx, roomId);
-    publishToRoom(hub, roomId, { type: "room_updated", room }, options);
+    const frame: RoomUpdatedFrame = { type: "room_updated", room };
+    publishToRoom(hub, roomId, frame, options);
     return room;
+  }
+
+  /** Takes the connection out of its room; tells the room when that was the player's last connection. */
+  async function leaveRoom(conn: Connection): Promise<void> {
+    const member = exitRoom(hub, conn);
+    if (member && !isOnline(hub, member.playerId)) await publishRoomUpdated(member.roomId);
   }
 
   return {
@@ -60,21 +68,21 @@ export const roomsModule: ModuleFactory = (ctx) => {
       async room_join(conn, message) {
         const { code, browserId } = parseRoomJoin(message);
         const entry = await getRoomEntry(ctx, code, browserId);
-        const previous = exitRoom(hub, conn);
-        if (previous && !isOnline(hub, previous.playerId)) await publishRoomUpdated(previous.roomId);
-
         const member = { roomId: entry.roomId, playerId: entry.player.id, code: entry.room.code };
-        enterRoom(hub, conn, member);
+        // Joining the room this connection is already in must not flash the player offline.
+        if (roomMember(conn)?.playerId !== member.playerId) {
+          await leaveRoom(conn);
+          enterRoom(hub, conn, member);
+        }
         await touchRoom(db, ctx.clock, member.roomId);
         const room = await publishRoomUpdated(member.roomId, { except: conn });
-        conn.send({ type: "room_state", room, player: { ...entry.player, online: true } });
+        const frame: RoomStateFrame = { type: "room_state", room, player: { ...entry.player, online: true } };
+        conn.send(frame);
         await ctx.roomJoined(conn, member);
       },
     },
     async onDisconnect(conn) {
-      // The hub has already removed the connection from its channels.
-      const member = exitRoom(hub, conn);
-      if (member && !isOnline(hub, member.playerId)) await publishRoomUpdated(member.roomId);
+      await leaveRoom(conn);
     },
   };
 };

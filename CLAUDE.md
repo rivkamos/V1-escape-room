@@ -40,7 +40,7 @@ src/server/
   ws/                      WebSocket dispatch + Hub (channels, publish)
   modules/                 one folder per feature, registered in modules/index.ts
     health/  rooms/  puzzles/  hints/  chat/  admin/  stats/  backgrounds/
-test/support/              global-setup.ts (embedded Postgres), test-server.ts (helpers)
+test/support/              global-setup.ts (embedded Postgres), test-server.ts (helpers), rooms.ts (open/join/enter a room)
 ```
 
 ## Modules: where your code goes
@@ -93,13 +93,15 @@ ws: {
 - **Full state on (re)connect for your module**: add `onRoomJoin(conn, member)` to your `ServerModule` and `conn.send(...)` your snapshot (e.g. chat history, opened hints). It runs right after `room_state`, on every join and rejoin.
 - In the browser, `useRoom(code, onMessage)` gives `{ connection, send }`. `onMessage` sees every frame, so your screen can handle its own types.
 
-Test it through the socket. The helpers are in `src/server/modules/rooms/realtime.test.ts`:
+Test it through the socket, with the helpers in `test/support/rooms.ts`:
 
 ```ts
-const { code } = await openRoom("שרה", "browser-sarah");           // POST /api/rooms
-const sarah = (await connect(code, "browser-sarah")).ws;            // room_join, awaits room_state
-await joinOverHttp(code, "רבקה", "browser-rivka");
-const rivka = (await connect(code, "browser-rivka")).ws;
+import { enterRoom, joinOverHttp, openRoom } from "../../../../test/support/rooms";
+
+const { code } = await openRoom(server, "שרה", "browser-sarah");    // POST /api/rooms
+const sarah = (await enterRoom(server, code, "browser-sarah")).ws;   // room_join, awaits room_state
+await joinOverHttp(server, code, "רבקה", "browser-rivka");
+const rivka = (await enterRoom(server, code, "browser-rivka")).ws;
 await sarah.next("room_updated");                                   // Rivka came online
 rivka.send({ type: "chat_send", text: "שלום" });
 expect(await sarah.next("chat_message")).toMatchObject({ text: "שלום" });

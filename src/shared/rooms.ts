@@ -45,3 +45,9 @@ export interface RoomEntry {
   room: RoomView;
   player: PlayerView;
 }
+
+/** WebSocket `room_state`: full state, sent to a connection on every `room_join` (first connect and reconnect). */
+export type RoomStateFrame = { type: "room_state"; room: RoomView; player: PlayerView };
+
+/** WebSocket `room_updated`: pushed to everyone in the room whenever its `RoomView` changes. */
+export type RoomUpdatedFrame = { type: "room_updated"; room: RoomView };

@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { RoomEntry, RoomView } from "../shared/rooms";
+import type { RoomEntry, RoomStateFrame, RoomUpdatedFrame } from "../shared/rooms";
 import { getBrowserId } from "./identity";
 import { openLiveSocket, type LiveSocket, type LiveStatus, type WsMessage } from "./socket";
+
+/** room_join errors that retrying cannot fix. Any other error (e.g. internal_error) reconnects. */
+const PERMANENT_ERRORS = new Set(["not_in_room", "room_not_found", "room_closed", "invalid_browser_id", "bad_request"]);
 
 export type RoomConnection =
   | { kind: "loading"; status: LiveStatus }
@@ -33,19 +36,27 @@ export function useRoom(code: string, onMessage?: (message: WsMessage) => void) 
         s.send({ type: "room_join", code, browserId });
       },
       onStatus(status) {
+        // "connected" is shown only once the full state has arrived (see room_state below).
+        if (status === "connected") return;
         setConnection((c) => (c.kind === "loading" || c.kind === "ready" ? { ...c, status } : c));
       },
       onMessage(message) {
         if (message.type === "room_state") {
-          const { room, player } = message as unknown as RoomEntry;
-          setConnection((c) => ("status" in c ? { kind: "ready", entry: { room, player }, status: c.status } : c));
+          const { room, player } = message as RoomStateFrame;
+          live.resetBackoff();
+          setConnection((c) => (c.kind === "loading" || c.kind === "ready" ? { kind: "ready", entry: { room, player }, status: "connected" } : c));
         } else if (message.type === "room_updated") {
-          const room = message.room as RoomView;
+          const { room } = message as RoomUpdatedFrame;
           setConnection((c) => (c.kind === "ready" ? { ...c, entry: { ...c.entry, room } } : c));
         } else if (message.type === "error" && message.requestType === "room_join") {
-          // Retrying cannot help: stop reconnecting and let the screen explain.
-          live.close();
-          setConnection(message.code === "not_in_room" ? { kind: "not_in_room" } : { kind: "error", code: String(message.code) });
+          const code = String(message.code);
+          if (!PERMANENT_ERRORS.has(code)) {
+            live.reconnect();
+          } else {
+            // Retrying cannot help: stop reconnecting and let the screen explain.
+            live.close();
+            setConnection(code === "not_in_room" ? { kind: "not_in_room" } : { kind: "error", code });
+          }
         }
         listener.current?.(message);
       },
