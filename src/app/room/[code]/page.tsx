@@ -97,6 +97,7 @@ export default function RoomPage() {
           send={send}
           onAnswerSent={puzzle.answerSent}
           connected={status === "connected"}
+          progression={puzzle.progression}
         />
 
         <section className="panel" aria-labelledby="players-heading">

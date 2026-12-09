@@ -122,3 +122,52 @@ export interface ImageClickPuzzleView extends PuzzleViewBase {
   /** How many objects to pick. */
   select: number;
 }
+
+// ---- Shared progression (issue #5) ----
+
+/**
+ * A puzzle the room has solved: who solved it, when, and what it teaches. The explanation and
+ * sources of a puzzle reach clients only here, after the room solved it.
+ */
+export interface SolveView {
+  puzzleId: string;
+  zone: number;
+  order: number;
+  title: string;
+  /** The one player credited with the solve (the server decides when answers race). */
+  solvedBy: { id: string; nickname: string };
+  /** ISO time of the correct answer, by the server clock. */
+  solvedAt: string;
+  /** A short note on the historical or geographical concept (S06 knowledge card). May be empty. */
+  explanation: string;
+  sources: string;
+}
+
+/** Where the room is in the game. Sent in full on every join and after every solve. */
+export interface ProgressView {
+  /** Solved puzzles, in the order the room solved them. The current puzzle's number is `solved.length + 1`. */
+  solved: SolveView[];
+  /**
+   * Puzzles in the game: approved puzzles, plus any the room solved that were unapproved since. As of
+   * the last join or solve: approving puzzles mid-game shows in the count at the next solve.
+   */
+  total: number;
+  /** The room has solved every puzzle (the room's status is then `finished`). */
+  finished: boolean;
+}
+
+/** WebSocket `puzzle_progress` (server → connection on every join, whole room after every solve). */
+export type PuzzleProgressFrame = { type: "puzzle_progress"; progress: ProgressView };
+
+/**
+ * WebSocket `puzzle_solved` (server → whole room): someone just solved the current puzzle. Followed
+ * by `puzzle_progress` and `puzzle_current` (the next puzzle, or null when the room has finished).
+ */
+export type PuzzleSolvedFrame = { type: "puzzle_solved"; solve: SolveView };
+
+/**
+ * WebSocket `puzzle_already_solved` (server → the answering connection): the answer was for a puzzle
+ * the room had already solved (another player was first, or the tab was behind). Not a wrong answer:
+ * "moving on together". A fresh `puzzle_current` follows.
+ */
+export type PuzzleAlreadySolvedFrame = { type: "puzzle_already_solved"; puzzleId: string };

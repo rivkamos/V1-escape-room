@@ -162,7 +162,7 @@ describe("leaving and reconnecting", () => {
   it("lets a player join after the game has started", async () => {
     const { code } = await openRoom("שרה", "browser-sarah");
     await server.db.query(
-      "UPDATE rooms SET game_started_at = $2, current_puzzle_started_at = $2, current_puzzle_index = 2 WHERE code = $1",
+      "UPDATE rooms SET game_started_at = $2, current_puzzle_started_at = $2 WHERE code = $1",
       [code, "2026-03-01T09:40:00.000Z"],
     );
     const sarah = (await connect(code, "browser-sarah")).ws;

@@ -113,13 +113,16 @@ describe("puzzle_answer", () => {
   });
 
   it("accepts any of the puzzle's accepted answers", async () => {
-    const puzzleId = await seedPuzzle(server, { acceptedAnswers: ["ים המלח", "ים המוות", "ימה של סדום"] });
+    const accepted = ["ים המלח", "ים המוות", "ימה של סדום"];
+    const ids: string[] = [];
+    for (let order = 1; order <= 3; order++) ids.push(await seedPuzzle(server, { order, acceptedAnswers: accepted }));
     const { code } = await openRoom(server, "שרה", "browser-sarah");
     const { ws } = await enterRoom(server, code, "browser-sarah");
 
-    for (const answer of ["ים המלח", "ים המוות", "ימה של סדום"]) {
-      ws.send({ type: "puzzle_answer", puzzleId, answer });
-      expect(await ws.next("puzzle_answer_result")).toMatchObject({ correct: true });
+    // A correct answer moves the room on, so each accepted answer solves the next of three such puzzles.
+    for (const [i, answer] of accepted.entries()) {
+      ws.send({ type: "puzzle_answer", puzzleId: ids[i], answer });
+      expect(await ws.next("puzzle_answer_result")).toEqual({ type: "puzzle_answer_result", puzzleId: ids[i], correct: true });
     }
   });
 });

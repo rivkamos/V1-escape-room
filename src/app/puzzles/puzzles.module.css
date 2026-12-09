@@ -455,6 +455,109 @@
   font-size: var(--font-size-label);
 }
 
+/* Shared progression (issue #5): puzzle counter, "already solved" notice, solve card (S06). */
+
+.counter {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.solveCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  text-align: start;
+  border-inline-start: 3px solid var(--color-success);
+}
+
+.solveHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+}
+
+.solvedBy {
+  margin: 0;
+  font-size: var(--font-size-base);
+  font-weight: 700;
+}
+
+.knowledgeTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-base);
+  color: var(--color-fg);
+}
+
+.knowledgeLabel {
+  color: var(--color-accent);
+}
+
+.explanation {
+  margin: 0;
+  color: var(--color-fg);
+  max-inline-size: 65ch;
+}
+
+.sources {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.closeCard {
+  align-self: flex-end;
+}
+
+/* The padlock: drawn open; a live solve lifts the shackle open once. Reduced motion shows it open, still. */
+.lock {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.keyhole {
+  fill: var(--color-surface);
+}
+
+.shackle {
+  transform-box: fill-box;
+  transform: translateY(-4px);
+}
+
+.lockLive .shackle {
+  animation: unlock 520ms var(--ease) both;
+}
+
+.lockLive {
+  animation: settle 520ms var(--ease) both;
+}
+
+@keyframes unlock {
+  0%,
+  45% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes settle {
+  0%,
+  45% {
+    transform: scale(1);
+  }
+  70% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 .orderToolbar button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
