@@ -22,8 +22,8 @@ describe("POST /api/rooms", () => {
     const body = await res.json();
     expect(body.room.code).toMatch(/^[A-Z]{4,5}$/);
     expect(body.room.status).toBe("open");
-    expect(body.player).toEqual({ id: expect.any(String), nickname: "שרה" });
-    expect(body.room.players).toEqual([{ id: body.player.id, nickname: "שרה" }]);
+    expect(body.player).toEqual({ id: expect.any(String), nickname: "שרה", online: false });
+    expect(body.room.players).toEqual([{ id: body.player.id, nickname: "שרה", online: false }]);
   });
 
   it("gives every active room a different code", async () => {

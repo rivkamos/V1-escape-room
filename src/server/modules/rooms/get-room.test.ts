@@ -29,11 +29,11 @@ describe("GET /api/rooms/:code", () => {
         code,
         status: "open",
         players: [
-          { id: playerId, nickname: "שרה" },
-          { id: expect.any(String), nickname: "רבקה" },
+          { id: playerId, nickname: "שרה", online: false },
+          { id: expect.any(String), nickname: "רבקה", online: false },
         ],
       },
-      player: { id: playerId, nickname: "שרה" },
+      player: { id: playerId, nickname: "שרה", online: false },
     });
   });
 

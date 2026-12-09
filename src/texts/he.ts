@@ -29,6 +29,8 @@ export const he = {
     you: "(אני)",
     loading: "טוען את החדר...",
     backHome: "חזרה למסך הפתיחה",
+    reconnecting: "החיבור לשרת נותק. מתחברים מחדש...",
+    leave: "יציאה מהחדר",
   },
   connection: {
     connecting: "מתחבר לשרת...",

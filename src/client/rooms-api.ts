@@ -14,11 +14,6 @@ export function joinRoom(code: string, input: PlayerInput): Promise<RoomResult> 
   return post(`/api/rooms/${encodeURIComponent(code.trim())}/join`, input);
 }
 
-/** Loads the room for a browser already in it. Never joins: other browsers get "not_in_room". */
-export function getRoom(code: string, browserId: string): Promise<RoomResult> {
-  return send(`/api/rooms/${encodeURIComponent(code.trim())}?browserId=${encodeURIComponent(browserId)}`);
-}
-
 function post(path: string, body: PlayerInput): Promise<RoomResult> {
   return send(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 }

@@ -3,6 +3,7 @@ import type pg from "pg";
 import type { Clock } from "../../clock";
 import { inTransaction } from "../../db/transaction";
 import { AppError } from "../../errors";
+import type { Hub } from "../../ws/hub";
 import {
   MAX_CODE_LENGTH,
   MAX_PLAYERS,
@@ -13,6 +14,7 @@ import {
   type RoomStatus,
   type RoomView,
 } from "../../../shared/rooms";
+import { isOnline } from "./channels";
 
 /** Upper-case Latin letters without I and O, which are easy to confuse with 1 and 0. */
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -23,6 +25,18 @@ const ATTEMPTS_PER_LENGTH = 10;
 /** A pool or a client inside a transaction. */
 type Queryable = pg.Pool | pg.PoolClient;
 
+/** What the room service needs: the database, the clock, and the hub (which knows who is online). */
+export interface RoomDeps {
+  db: pg.Pool;
+  clock: Clock;
+  hub: Hub;
+}
+
+interface PlayerRow {
+  id: string;
+  nickname: string;
+}
+
 interface RoomRow {
   id: string;
   code: string;
@@ -30,11 +44,11 @@ interface RoomRow {
 }
 
 /** Opens a room with a fresh code; the creator is its first player. */
-export async function createRoom(db: pg.Pool, clock: Clock, input: PlayerInput): Promise<RoomEntry> {
+export async function createRoom({ db, clock, hub }: RoomDeps, input: PlayerInput): Promise<RoomEntry> {
   const now = clock.now();
   return inTransaction(db, async (client) => {
     const room = await insertRoomWithFreeCode(client, now);
-    const player = await insertPlayer(client, room.id, input, now);
+    const player = toView(hub, await insertPlayer(client, room.id, input, now));
     return { room: { code: room.code, status: room.status, players: [player] }, player };
   });
 }
@@ -43,19 +57,19 @@ export async function createRoom(db: pg.Pool, clock: Clock, input: PlayerInput):
  * Adds a player to the active room with `code`. A browser already in the room gets its existing
  * player back (same id and nickname), so rejoining after a disconnect is the same call.
  */
-export async function joinRoom(db: pg.Pool, clock: Clock, code: string, input: PlayerInput): Promise<RoomEntry> {
+export async function joinRoom({ db, clock, hub }: RoomDeps, code: string, input: PlayerInput): Promise<RoomEntry> {
   const now = clock.now();
   const normalizedCode = normalizeRoomCode(code);
   return inTransaction(db, async (client) => {
     // Locking the room row serialises joins to one room, so the cap and nickname checks hold.
     const room = await findActiveRoom(client, normalizedCode, { lock: true });
 
-    const { rows: existing } = await client.query<PlayerView & { browser_id: string }>(
+    const { rows: existing } = await client.query<PlayerRow & { browser_id: string }>(
       "SELECT id, nickname, browser_id FROM players WHERE room_id = $1",
       [room.id],
     );
     const returning = existing.find((p) => p.browser_id === input.browserId);
-    let player: PlayerView;
+    let player: PlayerRow;
     if (returning) {
       player = { id: returning.id, nickname: returning.nickname };
     } else {
@@ -64,24 +78,43 @@ export async function joinRoom(db: pg.Pool, clock: Clock, code: string, input: P
       if (existing.some((p) => nicknameKey(p.nickname) === wanted)) throw new AppError(409, "nickname_taken");
       player = await insertPlayer(client, room.id, input, now);
     }
-    await client.query("UPDATE rooms SET last_activity_at = $2 WHERE id = $1", [room.id, now]);
-    return { room: await roomView(client, room), player };
+    await touchRoom(client, clock, room.id);
+    return { room: await roomView(client, hub, room), player: toView(hub, player) };
   });
 }
 
 /**
  * The room with `code` as the browser `browserId` sees it, without joining. Throws `not_in_room` when
- * that browser has no player in the room. Use it to send full state on (re)connect.
+ * that browser has no player in the room. `roomId` is for the server only (it names the room's channel).
  */
-export async function getRoomEntry(db: pg.Pool, code: string, browserId: string): Promise<RoomEntry> {
+export async function getRoomEntry(
+  { db, hub }: Pick<RoomDeps, "db" | "hub">,
+  code: string,
+  browserId: string,
+): Promise<RoomEntry & { roomId: string }> {
   const room = await findActiveRoom(db, normalizeRoomCode(code), { lock: false });
-  const { rows } = await db.query<PlayerView>("SELECT id, nickname FROM players WHERE room_id = $1 AND browser_id = $2", [
+  const { rows } = await db.query<PlayerRow>("SELECT id, nickname FROM players WHERE room_id = $1 AND browser_id = $2", [
     room.id,
     browserId,
   ]);
   const player = rows[0];
   if (!player) throw new AppError(403, "not_in_room");
-  return { room: await roomView(db, room), player };
+  return { room: await roomView(db, hub, room), player: toView(hub, player), roomId: room.id };
+}
+
+/** The client-safe view of the room with id `roomId`, whatever its status. */
+export async function getRoomView({ db, hub }: Pick<RoomDeps, "db" | "hub">, roomId: string): Promise<RoomView> {
+  const { rows } = await db.query<RoomRow>("SELECT id, code, status FROM rooms WHERE id = $1", [roomId]);
+  if (!rows[0]) throw new AppError(404, "room_not_found");
+  return roomView(db, hub, rows[0]);
+}
+
+/**
+ * Records player activity in a room: sets `last_activity_at`, which the 24h close (issue #14) reads.
+ * Every handler of a player action calls it (join, answer, hint, chat message...).
+ */
+export async function touchRoom(db: Queryable, clock: Clock, roomId: string): Promise<void> {
+  await db.query("UPDATE rooms SET last_activity_at = $2 WHERE id = $1", [roomId, clock.now()]);
 }
 
 /** Codes are stored upper case; players may type them in any case and with stray spaces. */
@@ -116,8 +149,8 @@ async function insertRoomWithFreeCode(client: pg.PoolClient, now: Date): Promise
   throw new Error("No free room code found");
 }
 
-async function insertPlayer(client: pg.PoolClient, roomId: string, input: PlayerInput, now: Date): Promise<PlayerView> {
-  const { rows } = await client.query<PlayerView>(
+async function insertPlayer(client: pg.PoolClient, roomId: string, input: PlayerInput, now: Date): Promise<PlayerRow> {
+  const { rows } = await client.query<PlayerRow>(
     "INSERT INTO players (room_id, nickname, browser_id, joined_at) VALUES ($1, $2, $3, $4) RETURNING id, nickname",
     [roomId, input.nickname, input.browserId, now],
   );
@@ -136,10 +169,14 @@ async function findActiveRoom(db: Queryable, code: string, options: { lock: bool
   throw rowCount ? new AppError(410, "room_closed") : new AppError(404, "room_not_found");
 }
 
-async function roomView(db: Queryable, room: RoomRow): Promise<RoomView> {
-  const { rows } = await db.query<PlayerView>(
+async function roomView(db: Queryable, hub: Hub, room: RoomRow): Promise<RoomView> {
+  const { rows } = await db.query<PlayerRow>(
     "SELECT id, nickname FROM players WHERE room_id = $1 ORDER BY join_order",
     [room.id],
   );
-  return { code: room.code, status: room.status, players: rows };
+  return { code: room.code, status: room.status, players: rows.map((p) => toView(hub, p)) };
+}
+
+function toView(hub: Hub, player: PlayerRow): PlayerView {
+  return { id: player.id, nickname: player.nickname, online: isOnline(hub, player.id) };
 }

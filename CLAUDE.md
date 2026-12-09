@@ -24,7 +24,7 @@ migrations/NNNN_name.sql   forward-only SQL migrations
 scripts/migrate.ts         migration CLI
 src/app/                   Next.js App Router pages (client UI)
 src/app/globals.css        theme: CSS variables (--color-*, --font-*, --space-*), .panel, .scene, .ltr
-src/client/                browser-side helpers (socket.ts: open /ws; sound.ts: play("correct"); mute.ts: sound-off preference)
+src/client/                browser-side helpers (socket.ts: open /ws, reconnecting; use-room.ts: live room state; sound.ts: play("correct"); mute.ts: sound-off preference)
 public/backgrounds/        hand-authored SVG illustrations (cave entrance + 5 zones, no human figures)
 src/shared/protocol.ts     wire types shared by server and browser (WsMessage, WS_PATH)
 src/shared/backgrounds.ts  ZONE_IDS, ZoneId, default zone/cave background URLs
@@ -60,6 +60,52 @@ export const roomsModule: ModuleFactory = ({ db, clock, hub, config }) => ({
 - Split a module's internals as you like (e.g. `service.ts`, `repo.ts`, `types.ts`), but keep them inside the folder.
 - Responsibilities: `rooms` = room lifecycle + game engine (codes, players, progression, game clock, 24h close); `puzzles` = puzzle content, client-safe views, answer checking; answer normalisation is its own pure module at `src/server/answers/` (no routes; create it in the issue that needs it); `hints` = manual + automatic hints; `chat` = messages + word filter; `admin` = password-protected content editing; `stats` = average times / hint rates; `backgrounds` = which illustration each zone shows (`GET /api/backgrounds`).
 - Route paths and WS message types must be unique across modules (startup throws on duplicates). Use snake_case WS types prefixed with your module (e.g. `chat_send`, `hint_request`, `room_join`).
+
+## Real-time: rooms, players and server push
+
+The browser joins over HTTP (`POST /api/rooms`, `.../join`), then opens `/ws` and sends `room_join { code, browserId }`. It sends that again on every reconnect (`src/client/use-room.ts` does it for you).
+
+| Frame | Direction | Meaning |
+| --- | --- | --- |
+| `room_join { code, browserId }` | client → server | Enter the room (a browser that already joined over HTTP). Errors: `not_in_room`, `room_not_found`, `room_closed`, `bad_request`, `invalid_browser_id`. |
+| `room_state { room, player }` | server → that connection | Full state (`RoomEntry`), on every join and rejoin. |
+| `room_updated { room }` | server → the whole room | The `RoomView` changed: a player came online or went offline, and later progress. |
+
+`PlayerView.online` is true while the player has an open connection in the room. A player who leaves or disconnects stays in `players`, with `online: false`, and the room carries on without them. Reconnecting with the same browser id brings back the same player id and nickname.
+
+**Push from any module**: import from `modules/rooms` (never use `room:`/`player:` hub channels yourself):
+
+```ts
+import { publishToRoom, requireRoomMember, sendToPlayer, touchRoom } from "../rooms";
+
+ws: {
+  async chat_send(conn, msg) {
+    const { roomId, playerId } = requireRoomMember(conn);   // throws not_in_room before room_join
+    await touchRoom(db, clock, roomId);                       // every player action: keeps the room alive (24h close)
+    publishToRoom(hub, roomId, { type: "chat_message", ... }); // everyone in this room only (all their tabs)
+    sendToPlayer(hub, playerId, { type: "chat_rejected" });   // one player only (all their tabs)
+  },
+},
+```
+
+- `publishToRoom(hub, roomId, msg, { except? })`, `sendToPlayer(hub, playerId, msg)`, `roomMember(conn)` (or undefined), `requireRoomMember(conn)` → `{ roomId, playerId, code }`.
+- `touchRoom(db, clock, roomId)` sets `rooms.last_activity_at`. Call it in every handler of a player action.
+- **Full state on (re)connect for your module**: add `onRoomJoin(conn, member)` to your `ServerModule` and `conn.send(...)` your snapshot (e.g. chat history, opened hints). It runs right after `room_state`, on every join and rejoin.
+- In the browser, `useRoom(code, onMessage)` gives `{ connection, send }`. `onMessage` sees every frame, so your screen can handle its own types.
+
+Test it through the socket. The helpers are in `src/server/modules/rooms/realtime.test.ts`:
+
+```ts
+const { code } = await openRoom("שרה", "browser-sarah");           // POST /api/rooms
+const sarah = (await connect(code, "browser-sarah")).ws;            // room_join, awaits room_state
+await joinOverHttp(code, "רבקה", "browser-rivka");
+const rivka = (await connect(code, "browser-rivka")).ws;
+await sarah.next("room_updated");                                   // Rivka came online
+rivka.send({ type: "chat_send", text: "שלום" });
+expect(await sarah.next("chat_message")).toMatchObject({ text: "שלום" });
+```
+
+To show that a message did *not* reach a room, make something happen there afterwards and check that it is the next frame (`expect(await other.next()).toMatchObject(...)`). That is faster than waiting for a timeout.
 
 ## Conventions (must follow)
 

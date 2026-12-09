@@ -11,6 +11,19 @@ export interface AppContext {
   clock: Clock;
   config: Config;
   hub: Hub;
+  /**
+   * Runs every module's `onRoomJoin` for a connection that has just (re)joined a room. Called by the
+   * rooms module after it sends `room_state`; other modules do not call it.
+   */
+  roomJoined(conn: Connection, member: RoomMember): Promise<void>;
+}
+
+/** The room and player a WebSocket connection belongs to after `room_join` (see modules/rooms/channels.ts). */
+export interface RoomMember {
+  roomId: string;
+  playerId: string;
+  /** The room's code, as clients see it. */
+  code: string;
 }
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -49,6 +62,11 @@ export interface ServerModule {
   ws?: Record<string, WsHandler>;
   /** Called when a WebSocket connection closes. */
   onDisconnect?(conn: Connection): Promise<void> | void;
+  /**
+   * Called when a connection joins or rejoins a room, right after it got `room_state`. Send this
+   * connection your module's part of the full state here (e.g. chat history, opened hints).
+   */
+  onRoomJoin?(conn: Connection, member: RoomMember): Promise<void> | void;
 }
 
 export type ModuleFactory = (ctx: AppContext) => ServerModule;

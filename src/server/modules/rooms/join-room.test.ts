@@ -28,13 +28,13 @@ describe("POST /api/rooms/:code/join", () => {
 
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.player).toEqual({ id: expect.any(String), nickname: "רבקה" });
+    expect(body.player).toEqual({ id: expect.any(String), nickname: "רבקה", online: false });
     expect(body.room).toEqual({
       code,
       status: "open",
       players: [
-        { id: expect.any(String), nickname: "שרה" },
-        { id: body.player.id, nickname: "רבקה" },
+        { id: expect.any(String), nickname: "שרה", online: false },
+        { id: body.player.id, nickname: "רבקה", online: false },
       ],
     });
   });
@@ -129,7 +129,7 @@ describe("POST /api/rooms/:code/join", () => {
 
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.player).toEqual({ id: first.player.id, nickname: "רבקה" });
+    expect(body.player).toEqual({ id: first.player.id, nickname: "רבקה", online: false });
     expect(body.room.players).toHaveLength(8);
   });
 
@@ -140,7 +140,7 @@ describe("POST /api/rooms/:code/join", () => {
     const res = await join(code, { nickname: "רבקי", browserId: "browser-rivka" });
 
     expect(res.status).toBe(200);
-    expect((await res.json()).player).toEqual({ id: first.player.id, nickname: "רבקה" });
+    expect((await res.json()).player).toEqual({ id: first.player.id, nickname: "רבקה", online: false });
   });
 
   it("lets a solo player play alone and a friend join with the code later", async () => {

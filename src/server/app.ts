@@ -25,7 +25,15 @@ export interface AppDeps {
 /** One HTTP server on one port: `/api/*` → module routes, `/ws` → WebSocket, everything else → Next.js. */
 export function createApp(deps: AppDeps) {
   const hub = new Hub();
-  const ctx: AppContext = { db: deps.db, clock: deps.clock, config: deps.config, hub };
+  const ctx: AppContext = {
+    db: deps.db,
+    clock: deps.clock,
+    config: deps.config,
+    hub,
+    async roomJoined(conn, member) {
+      for (const m of modules) await m.onRoomJoin?.(conn, member);
+    },
+  };
   const modules = allModules.map((factory) => factory(ctx));
   const handleApi = createApiHandler(modules.flatMap((m) => m.routes ?? []));
   const ws = createWsServer(modules, hub);

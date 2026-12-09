@@ -18,6 +18,8 @@ export const MAX_NICKNAME_LENGTH = 20;
 export interface PlayerView {
   id: string;
   nickname: string;
+  /** Has an open WebSocket in the room right now. A player who left stays in the list, offline. */
+  online: boolean;
 }
 
 export type RoomStatus = "open" | "finished" | "closed";

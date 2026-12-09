@@ -10,7 +10,76 @@ export function socketUrl(): string {
   return `${protocol}//${window.location.host}${WS_PATH}`;
 }
 
-/** Opens the game socket. Callers own reconnecting; the server sends full state on (re)connect. */
+export type LiveStatus = "connecting" | "connected" | "reconnecting";
+
+export interface LiveSocket {
+  /** Sends a frame if the socket is open; frames sent while disconnected are dropped. */
+  send(message: WsMessage): void;
+  /** Closes for good: no more reconnects. */
+  close(): void;
+}
+
+/** First retry delay; it doubles after each failed attempt up to the maximum. */
+const RETRY_FIRST_MS = 500;
+const RETRY_MAX_MS = 10_000;
+
+/**
+ * The game socket, reconnecting on its own after a drop. `onOpen` runs on every (re)connect: send
+ * `room_join` there, and the server answers with full state, so nothing is lost while disconnected.
+ */
+export function openLiveSocket(handlers: {
+  onOpen(socket: LiveSocket): void;
+  onMessage(message: WsMessage): void;
+  onStatus(status: LiveStatus): void;
+}): LiveSocket {
+  let ws: WebSocket | undefined;
+  let closed = false;
+  let delay = RETRY_FIRST_MS;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const live: LiveSocket = {
+    send(message) {
+      if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
+    },
+    close() {
+      closed = true;
+      clearTimeout(retryTimer);
+      window.removeEventListener("online", retryNow);
+      ws?.close();
+    },
+  };
+
+  function connect() {
+    retryTimer = undefined;
+    const socket = openSocket(handlers.onMessage);
+    ws = socket;
+    socket.addEventListener("open", () => {
+      delay = RETRY_FIRST_MS;
+      handlers.onStatus("connected");
+      handlers.onOpen(live);
+    });
+    socket.addEventListener("close", () => {
+      if (closed || ws !== socket) return;
+      handlers.onStatus("reconnecting");
+      retryTimer = setTimeout(connect, delay);
+      delay = Math.min(delay * 2, RETRY_MAX_MS);
+    });
+  }
+
+  /** The network came back: retry at once instead of waiting out the backoff. */
+  function retryNow() {
+    if (closed || retryTimer === undefined) return;
+    clearTimeout(retryTimer);
+    connect();
+  }
+
+  window.addEventListener("online", retryNow);
+  handlers.onStatus("connecting");
+  connect();
+  return live;
+}
+
+/** Opens one game socket, without reconnecting (see `openLiveSocket`). */
 export function openSocket(onMessage: (message: WsMessage) => void): WebSocket {
   const ws = new WebSocket(socketUrl());
   ws.addEventListener("message", (event) => {

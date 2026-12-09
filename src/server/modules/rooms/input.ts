@@ -23,6 +23,13 @@ export function parsePlayerInput(body: unknown): PlayerInput {
   return { nickname: normalized, browserId: parseBrowserId(browserId) };
 }
 
+/** Validates a `room_join` frame: `{ code, browserId }`. */
+export function parseRoomJoin(message: Record<string, unknown>): { code: string; browserId: string } {
+  const { code, browserId } = message;
+  if (typeof code !== "string") throw new AppError(400, "bad_request");
+  return { code, browserId: parseBrowserId(browserId) };
+}
+
 /** Validates a browser id from a body or query string. */
 export function parseBrowserId(browserId: unknown): string {
   if (typeof browserId !== "string" || !BROWSER_ID_PATTERN.test(browserId)) {
