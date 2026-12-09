@@ -4,6 +4,7 @@ import type { RoomStateFrame, RoomUpdatedFrame, RoomView } from "../../../shared
 import { enterRoom, exitRoom, isOnline, publishToRoom, requireRoomMember, roomMember } from "./channels";
 import { startClosingSweeps, type ClosingSweeps } from "./closing";
 import { startGame } from "./game-clock";
+import { roomMoved } from "./moves";
 import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
@@ -96,6 +97,7 @@ export const roomsModule: ModuleFactory = (ctx) => {
         const { roomId } = requireRoomMember(conn);
         await touchRoom(db, ctx.clock, roomId);
         if (await startGame(db, ctx.clock, roomId)) {
+          await roomMoved(db, roomId);
           await publishRoomUpdated(ctx, roomId);
         } else {
           // Already started (or finished): this browser may have missed it, so it gets the current view.
