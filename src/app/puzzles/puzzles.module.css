@@ -159,6 +159,212 @@
 }
 
 .objectList {
+.actionsRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Choice puzzle (07b): large cards in a radio group; the native radio marks the choice besides the frame. */
+
+.choiceGroup {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.choiceCards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-1-5);
+}
+
+.choiceCard {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  min-block-size: var(--control-height);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-small);
+  font-size: var(--font-size-base);
+  cursor: pointer;
+  transition:
+    border-color var(--motion) var(--ease),
+    background-color var(--motion) var(--ease);
+}
+
+.choiceCard:hover {
+  border-color: var(--color-accent);
+}
+
+.choiceCard:has(input:focus-visible) {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.choiceCard input {
+  min-block-size: auto;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin: 0;
+  flex: none;
+  accent-color: var(--color-accent);
+}
+
+/* The radio's own outline would double the card's focus ring. */
+.choiceCard input:focus-visible {
+  outline: none;
+}
+
+.choiceCard.chosen {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  background: var(--color-surface-sunken);
+  font-weight: 700;
+}
+
+.choiceCard.solved {
+  border-color: var(--color-success);
+}
+
+.choiceGroup:disabled .choiceCard {
+  cursor: default;
+}
+
+/* Order puzzle (07c): unplaced items and the player's numbered order side by side, buttons below. */
+
+.orderBoard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.orderColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.orderColumn h3 {
+  margin: 0;
+  font-family: var(--font-body);
+}
+
+.orderList {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-block-size: 8rem;
+  background: var(--color-surface-sunken);
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-small);
+  transition: border-color var(--motion) var(--ease);
+}
+
+.orderList li {
+  position: relative;
+}
+
+/* Drop zones: the list being dropped into gets a solid gold frame, the landing slot a gold line. */
+.dropHere,
+.dropAtEnd {
+  border-style: solid;
+  border-color: var(--color-accent);
+}
+
+.dropAtEnd {
+  box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+
+.dropBefore::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: calc(-1 * var(--space-half) - 2px);
+  block-size: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+}
+
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: grab;
+}
+
+.orderRow:active {
+  cursor: grabbing;
+}
+
+.orderItem {
+  flex: 1;
+  min-inline-size: 0;
+  justify-content: flex-start;
+  text-align: start;
+  gap: var(--space-1-5);
+  background: var(--color-surface-raised);
+  font-weight: 400;
+}
+
+.orderItem[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+  font-weight: 700;
+}
+
+.solved .orderItem {
+  border-color: var(--color-success);
+}
+
+.dragging {
+  opacity: 0.5;
+}
+
+.dragHandle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--control-min);
+  min-block-size: var(--control-min);
+  color: var(--color-muted);
+  letter-spacing: -0.2em;
+  flex: none;
+}
+
+.slotNumber {
+  flex: none;
+  min-inline-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-accent-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.orderText {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.emptyNote {
+  margin: auto 0;
+  padding: var(--space-1);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  text-align: center;
+}
+
+.orderToolbar {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
@@ -206,4 +412,7 @@
   align-self: center;
   color: var(--color-muted);
   font-size: var(--font-size-label);
+.orderToolbar button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

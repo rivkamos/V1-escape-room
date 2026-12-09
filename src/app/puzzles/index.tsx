@@ -5,6 +5,8 @@ import styles from "./puzzles.module.css";
 import { TextPuzzle } from "./text-puzzle";
 import { SafePuzzle } from "./safe-puzzle";
 import { ImageClickPuzzle } from "./image-click-puzzle";
+import { ChoicePuzzle } from "./choice-puzzle";
+import { OrderPuzzle } from "./order-puzzle";
 import type { PuzzleProps } from "./types";
 
 export type { PuzzleProps } from "./types";
@@ -22,6 +24,8 @@ const components: PuzzleComponents = {
   text: TextPuzzle,
   interactive: SafePuzzle,
   image_click: ImageClickPuzzle,
+  choice: ChoicePuzzle,
+  order: OrderPuzzle,
 };
 
 const byType = components as Partial<Record<PuzzleType, ComponentType<PuzzleProps>>>;

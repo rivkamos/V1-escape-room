@@ -52,6 +52,31 @@ export const he = {
     checking: "בודקים...",
     correct: "נכון! פתרתם את החידה.",
     wrong: "עדיין לא, נסו כיוון אחר",
+    /** Choice puzzle (07b). */
+    choice: {
+      legend: "בחרו תשובה אחת",
+      hint: "אפשר לעבור בין התשובות בחיצים. הבחירה נבדקת רק אחרי אישור.",
+      confirm: "אישור הבחירה",
+    },
+    /** Order puzzle (07c). */
+    order: {
+      hint: "גררו כל פריט למקומו בסדר. אפשר גם בלי גרירה: לחצו על פריט כדי לבחור אותו, והזיזו אותו בכפתורים.",
+      poolLabel: "פריטים שעוד לא סודרו",
+      poolEmpty: "כל הפריטים בסדר שלכם.",
+      sequenceLabel: "הסדר שלכם",
+      sequenceEmpty: "גררו לכאן פריטים, או בחרו פריט ולחצו \"הוספה לסדר\".",
+      dragHandle: "ידית גרירה",
+      place: "הוספה לסדר",
+      moveUp: "הזזה למעלה",
+      moveDown: "הזזה למטה",
+      putBack: "החזרה לפריטים",
+      toolbar: "הזזת הפריט שנבחר",
+      noneSelected: "בחרו פריט כדי להזיז אותו.",
+      selected: (item: string) => `נבחר: ${item}`,
+      placed: (item: string, position: number, count: number) => `${item}: מקום ${position} מתוך ${count}`,
+      putBackDone: (item: string) => `${item} חזר לפריטים שעוד לא סודרו`,
+      remaining: (count: number) => (count === 1 ? "נותר פריט אחד לסדר לפני הבדיקה" : `נותרו ${count} פריטים לסדר לפני הבדיקה`),
+    },
   },
   /** The safe puzzle (07e, interaction type `interactive`). */
   safe: {
