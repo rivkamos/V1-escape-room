@@ -159,6 +159,47 @@
 }
 
 .objectList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.objectButton {
+  justify-content: flex-start;
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-label);
+}
+
+.objectButton[aria-pressed="true"] {
+  border: 2px solid var(--color-accent);
+  background: var(--color-surface-raised);
+}
+
+.objectButton.highlighted:not([aria-disabled="true"]) {
+  border-color: var(--color-accent);
+}
+
+.objectButton[aria-disabled="true"] {
+  opacity: 1;
+  cursor: default;
+}
+
+.objectButton.solved {
+  border-color: var(--color-success);
+}
+
+/* Fixed-width slot for the check mark, so picking does not shift the label. */
+.objectMark {
+  display: inline-block;
+  inline-size: 1em;
+  color: var(--color-accent);
+}
+
+.discoveries ul {
+  margin: 0;
+  padding-inline-start: var(--space-3);
+}
+
 .actionsRow {
   display: flex;
   align-items: center;
@@ -412,6 +453,8 @@
   align-self: center;
   color: var(--color-muted);
   font-size: var(--font-size-label);
+}
+
 .orderToolbar button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
