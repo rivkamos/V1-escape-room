@@ -1,69 +1,88 @@
-/* Room chat panel (layout only; colours, fonts and spacing come from the theme variables in globals.css). */
+/*
+ * Room chat panel: a 300px column on the inline end of the screen (the left in RTL); the page's
+ * grid gives it its width. Colours, fonts and spacing come from the theme variables in globals.css.
+ */
 
 .chat {
-  margin-block-start: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
   text-align: start;
+  position: sticky;
+  inset-block-start: var(--space-2);
 }
 
 .header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
+  gap: var(--space-1);
 }
 
 .header h2 {
   margin: 0;
+  font-size: 1.375rem;
 }
 
 .toggle {
-  font-size: 1rem;
-  padding-block: var(--space-1);
-  padding-inline: var(--space-2);
+  min-block-size: var(--control-min);
+  font-size: var(--font-size-label);
+  padding-inline: var(--space-1-5);
 }
 
 .toggle[aria-pressed="true"] {
-  border-color: var(--color-muted);
   color: var(--color-muted);
 }
 
 .messages {
   list-style: none;
-  margin-block: var(--space-2);
-  margin-inline: 0;
+  margin: 0;
   padding: 0;
-  max-block-size: 16rem;
+  max-block-size: 26rem;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
 }
 
+/* Each message: nickname and time on the first line, the text below. */
 .messages li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "nickname time"
+    "text text";
+  column-gap: var(--space-1);
   padding-block: var(--space-1);
-  padding-inline: var(--space-2);
+  padding-inline: var(--space-1-5);
   border-radius: var(--radius-small);
+  border-inline-start: 3px solid transparent;
   background: var(--color-surface-raised);
   overflow-wrap: anywhere;
 }
 
 .messages li.mine {
-  border-inline-start: 3px solid var(--color-accent);
+  border-inline-start-color: var(--color-accent);
 }
 
 .nickname {
+  grid-area: nickname;
+  font-size: var(--font-size-label);
   font-weight: 700;
   color: var(--color-accent-strong);
 }
 
 .text {
+  grid-area: text;
   color: var(--color-fg);
 }
 
 .time {
-  font-size: 0.85em;
+  grid-area: time;
+  font-size: var(--font-size-small);
   color: var(--color-muted);
-  margin-inline-start: var(--space-1);
+  font-variant-numeric: tabular-nums;
 }
 
 .form {
@@ -73,26 +92,23 @@
 
 .form input {
   flex: 1;
-  padding-block: var(--space-1);
-  padding-inline: var(--space-2);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
+  min-inline-size: 0;
 }
 
 .form button {
-  font-size: 1rem;
-  padding-block: var(--space-1);
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-2);
 }
 
 .note {
   color: var(--color-muted);
-  margin-block: var(--space-2);
+  font-size: var(--font-size-label);
+  margin: 0;
 }
 
 .error {
-  color: var(--color-danger);
-  margin-block: var(--space-1) 0;
+  color: var(--color-error-text);
+  font-size: var(--font-size-label);
+  margin: 0;
 }
 
 .visuallyHidden {
