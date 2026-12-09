@@ -94,6 +94,8 @@ export async function roomSolves(db: Queryable, roomId: string): Promise<Solve[]
  * moves the room on to the first puzzle of `gameOrder` it has not solved, or finishes the game when
  * none is left. Atomic: the room's row lock serialises answers to one room, so when answers race the
  * first one solves and the others get `already_solved`; the room advances exactly once.
+ * A solve in a room nobody started starts its game clock (./game-clock.ts), so a finished room always
+ * has a start and a total time.
  */
 export async function solvePuzzle(
   db: pg.Pool,
@@ -124,6 +126,7 @@ export async function solvePuzzle(
     const nextPuzzleId = gameOrder.find((id) => !solved.has(id)) ?? null;
     await client.query(
       `UPDATE rooms SET current_puzzle_id = $2, current_puzzle_started_at = $3,
+         game_started_at = COALESCE(game_started_at, $3),
          status = CASE WHEN $2::uuid IS NULL THEN 'finished' ELSE status END,
          finished_at = CASE WHEN $2::uuid IS NULL THEN $3 ELSE finished_at END
        WHERE id = $1`,

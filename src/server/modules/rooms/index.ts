@@ -1,8 +1,9 @@
 import type { AppContext, ModuleFactory } from "../../module";
 import type { Connection } from "../../ws/hub";
 import type { RoomStateFrame, RoomUpdatedFrame, RoomView } from "../../../shared/rooms";
-import { enterRoom, exitRoom, isOnline, publishToRoom, roomMember } from "./channels";
+import { enterRoom, exitRoom, isOnline, publishToRoom, requireRoomMember, roomMember } from "./channels";
 import { startClosingSweeps, type ClosingSweeps } from "./closing";
+import { startGame } from "./game-clock";
 import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
@@ -10,6 +11,7 @@ export { publishToRoom, sendToPlayer, requireRoomMember, roomMember } from "./ch
 export { touchRoom } from "./service";
 export { pinCurrentPuzzle, roomPosition, roomSolves, solvePuzzle } from "./progress";
 export type { RoomPosition, Solve, SolveOutcome } from "./progress";
+export { gameClockView } from "./game-clock";
 
 /**
  * Rooms and game engine: create/join room, players, reconnect, progression, game clock, 24h closing.
@@ -23,6 +25,9 @@ export type { RoomPosition, Solve, SolveOutcome } from "./progress";
  * - `room_join` `{ code, browserId }` → `room_state` (full state) to this connection; `room_updated` to the rest of the room
  * - when a player's last connection closes → `room_updated` to the room (the player is now offline)
  * - 24 hours after the last activity (see ./closing.ts) → `room_closed` to the room, whose connections leave it
+ * - `room_start` `{}` → starts the journey and the shared 45-minute clock (./game-clock.ts), once:
+ *   `room_updated` to the whole room (`room.clock.startedAt` set). Again, or after the finish: the
+ *   current `room_updated` to that connection only.
  *
  * Errors: joining, getting or `room_join` of a closed room → 410 / error `room_closed`.
  *
@@ -85,6 +90,17 @@ export const roomsModule: ModuleFactory = (ctx) => {
         conn.send(frame);
         await ctx.roomJoined(conn, member);
       },
+      async room_start(conn) {
+        const { roomId } = requireRoomMember(conn);
+        await touchRoom(db, ctx.clock, roomId);
+        if (await startGame(db, ctx.clock, roomId)) {
+          await publishRoomUpdated(ctx, roomId);
+        } else {
+          // Already started (or finished): this browser may have missed it, so it gets the current view.
+          const frame: RoomUpdatedFrame = { type: "room_updated", room: await getRoomView(ctx, roomId) };
+          conn.send(frame);
+        }
+      },
     },
     async start() {
       sweeps = await startClosingSweeps(ctx);
@@ -103,7 +119,7 @@ export const roomsModule: ModuleFactory = (ctx) => {
  * change something the view shows (e.g. the room's status when the game finishes).
  */
 export async function publishRoomUpdated(
-  deps: Pick<AppContext, "db" | "hub">,
+  deps: Pick<AppContext, "db" | "hub" | "clock">,
   roomId: string,
   options: { except?: Connection } = {},
 ): Promise<RoomView> {

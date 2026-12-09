@@ -16,6 +16,7 @@ import {
 } from "../../../shared/rooms";
 import { isOnline } from "./channels";
 import { closeIdleRooms, idleCutoff } from "./closing";
+import { gameClockView, type ClockTimes } from "./game-clock";
 
 /** Upper-case Latin letters without I and O, which are easy to confuse with 1 and 0. */
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -38,11 +39,14 @@ interface PlayerRow {
   nickname: string;
 }
 
-interface RoomRow {
+interface RoomRow extends ClockTimes {
   id: string;
   code: string;
   status: RoomStatus;
 }
+
+/** The columns of a `RoomRow`. */
+const ROOM_COLUMNS = "id, code, status, game_started_at, finished_at";
 
 /** Opens a room with a fresh code; the creator is its first player. */
 export async function createRoom({ db, clock, hub }: RoomDeps, input: PlayerInput): Promise<RoomEntry> {
@@ -50,7 +54,7 @@ export async function createRoom({ db, clock, hub }: RoomDeps, input: PlayerInpu
   return inTransaction(db, async (client) => {
     const room = await insertRoomWithFreeCode(client, now);
     const player = toView(hub, await insertPlayer(client, room.id, input, now));
-    return { room: { code: room.code, status: room.status, players: [player] }, player };
+    return { room: { code: room.code, status: room.status, players: [player], clock: gameClockView(room, now) }, player };
   });
 }
 
@@ -83,7 +87,7 @@ export async function joinRoom(deps: RoomDeps, code: string, input: PlayerInput)
       player = await insertPlayer(client, room.id, input, now);
     }
     await touchRoom(client, clock, room.id);
-    return { room: await roomView(client, hub, room), player: toView(hub, player) };
+    return { room: await roomView(client, hub, room, now), player: toView(hub, player) };
   });
 }
 
@@ -96,7 +100,7 @@ export async function getRoomEntry(
   code: string,
   browserId: string,
 ): Promise<RoomEntry & { roomId: string }> {
-  const { db, hub } = deps;
+  const { db, clock, hub } = deps;
   const normalizedCode = normalizeRoomCode(code);
   await closeIdleRooms(deps, normalizedCode);
   const room = await findActiveRoom(db, normalizedCode, { lock: false });
@@ -106,14 +110,14 @@ export async function getRoomEntry(
   ]);
   const player = rows[0];
   if (!player) throw new AppError(403, "not_in_room");
-  return { room: await roomView(db, hub, room), player: toView(hub, player), roomId: room.id };
+  return { room: await roomView(db, hub, room, clock.now()), player: toView(hub, player), roomId: room.id };
 }
 
 /** The client-safe view of the room with id `roomId`, whatever its status. */
-export async function getRoomView({ db, hub }: Pick<RoomDeps, "db" | "hub">, roomId: string): Promise<RoomView> {
-  const { rows } = await db.query<RoomRow>("SELECT id, code, status FROM rooms WHERE id = $1", [roomId]);
+export async function getRoomView({ db, clock, hub }: RoomDeps, roomId: string): Promise<RoomView> {
+  const { rows } = await db.query<RoomRow>(`SELECT ${ROOM_COLUMNS} FROM rooms WHERE id = $1`, [roomId]);
   if (!rows[0]) throw new AppError(404, "room_not_found");
-  return roomView(db, hub, rows[0]);
+  return roomView(db, hub, rows[0], clock.now());
 }
 
 /**
@@ -153,7 +157,7 @@ async function insertRoomWithFreeCode(client: pg.PoolClient, now: Date): Promise
       const { rows } = await client.query<RoomRow>(
         `INSERT INTO rooms (code, created_at, last_activity_at) VALUES ($1, $2, $2)
          ON CONFLICT (code) WHERE status <> 'closed' DO NOTHING
-         RETURNING id, code, status`,
+         RETURNING ${ROOM_COLUMNS}`,
         [randomCode(length), now],
       );
       if (rows[0]) return rows[0];
@@ -173,7 +177,7 @@ async function insertPlayer(client: pg.PoolClient, roomId: string, input: Player
 /** The open or finished room with `code`; otherwise room_closed or room_not_found. `lock` takes a row lock (inside a transaction). */
 async function findActiveRoom(db: Queryable, code: string, options: { lock: boolean }): Promise<RoomRow> {
   const { rows } = await db.query<RoomRow>(
-    `SELECT id, code, status FROM rooms WHERE code = $1 AND status <> 'closed'${options.lock ? " FOR UPDATE" : ""}`,
+    `SELECT ${ROOM_COLUMNS} FROM rooms WHERE code = $1 AND status <> 'closed'${options.lock ? " FOR UPDATE" : ""}`,
     [code],
   );
   if (rows[0]) return rows[0];
@@ -182,12 +186,13 @@ async function findActiveRoom(db: Queryable, code: string, options: { lock: bool
   throw rowCount ? new AppError(410, "room_closed") : new AppError(404, "room_not_found");
 }
 
-async function roomView(db: Queryable, hub: Hub, room: RoomRow): Promise<RoomView> {
+/** The room as its players see it at `now` (the server's clock). */
+async function roomView(db: Queryable, hub: Hub, room: RoomRow, now: Date): Promise<RoomView> {
   const { rows } = await db.query<PlayerRow>(
     "SELECT id, nickname FROM players WHERE room_id = $1 ORDER BY join_order",
     [room.id],
   );
-  return { code: room.code, status: room.status, players: rows.map((p) => toView(hub, p)) };
+  return { code: room.code, status: room.status, players: rows.map((p) => toView(hub, p)), clock: gameClockView(room, now) };
 }
 
 function toView(hub: Hub, player: PlayerRow): PlayerView {

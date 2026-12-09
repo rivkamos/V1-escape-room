@@ -32,6 +32,14 @@ describe("GET /api/rooms/:code", () => {
           { id: playerId, nickname: "שרה", online: false },
           { id: expect.any(String), nickname: "רבקה", online: false },
         ],
+        clock: {
+          durationMs: 2_700_000,
+          startedAt: null,
+          finishedAt: null,
+          serverNow: "2026-03-01T10:00:00.000Z",
+          elapsedMs: null,
+          late: false,
+        },
       },
       player: { id: playerId, nickname: "שרה", online: false },
     });

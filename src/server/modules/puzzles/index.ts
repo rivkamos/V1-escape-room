@@ -79,7 +79,7 @@ export const puzzlesModule: ModuleFactory = ({ db, clock, hub }) => ({
       publishToRoom(hub, roomId, solved);
       publishToRoom(hub, roomId, await progressFrame(db, roomId));
       await publishCurrentPuzzle(db, hub, roomId);
-      if (outcome.nextPuzzleId === null) await publishRoomUpdated({ db, hub }, roomId);
+      if (outcome.nextPuzzleId === null) await publishRoomUpdated({ db, hub, clock }, roomId);
     },
   },
   async onRoomJoin(conn, { roomId }) {
