@@ -76,7 +76,7 @@ export function createApp(deps: AppDeps) {
       });
     },
     async close(): Promise<void> {
-      for (const m of modules) m.stop?.();
+      for (const m of modules) await m.stop?.();
       // Waits for every connection's onDisconnect, so the caller can safely close the database.
       await ws.close();
       const closed = new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));

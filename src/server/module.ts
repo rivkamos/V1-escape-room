@@ -72,8 +72,8 @@ export interface ServerModule {
    * schedule `clock` timers). Awaited. Timers it starts must be cancelled in `stop`.
    */
   start?(): Promise<void> | void;
-  /** Called when the server closes: cancel the timers `start` scheduled. */
-  stop?(): void;
+  /** Called when the server closes (awaited): cancel the timers `start` scheduled and finish work in progress. */
+  stop?(): Promise<void> | void;
 }
 
 export type ModuleFactory = (ctx: AppContext) => ServerModule;

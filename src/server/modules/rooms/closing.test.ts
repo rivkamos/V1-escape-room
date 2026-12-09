@@ -18,6 +18,16 @@ function join(code: string, nickname: string, browserId: string) {
   return server.request(`/api/rooms/${code}/join`, { method: "POST", body: { nickname, browserId } });
 }
 
+/**
+ * Fixture: a new open room under `code`. Room codes are random, so this is the only way to reuse one
+ * on purpose. The partial unique index refuses it while another room with the code is not closed,
+ * so it also shows the old room is closed in the database.
+ */
+async function insertOpenRoom(code: string): Promise<void> {
+  const now = server.clock.now();
+  await server.db.query("INSERT INTO rooms (code, created_at, last_activity_at) VALUES ($1, $2, $2)", [code, now]);
+}
+
 describe("closing a room after 24 hours without activity", () => {
   it("still lets players join just under 24 hours after the last activity", async () => {
     const { code } = await openRoom(server, "שרה", "browser-sarah");
@@ -77,9 +87,7 @@ describe("closing a room after 24 hours without activity", () => {
     await server.clock.advance(24 * HOUR);
     expect((await join(code, "רבקה", "browser-rivka")).status).toBe(410);
 
-    // Room codes are random, so the new room under the same code is a fixture.
-    const now = server.clock.now();
-    await server.db.query("INSERT INTO rooms (code, created_at, last_activity_at) VALUES ($1, $2, $2)", [code, now]);
+    await insertOpenRoom(code);
 
     const res = await join(code, "רבקה", "browser-rivka");
     expect(res.status).toBe(200);
@@ -113,9 +121,8 @@ describe("closing while players are connected", () => {
 
     await server.clock.advance(24 * HOUR);
 
-    // The partial unique index refuses a second active room under the code until the first one is closed.
-    const now = server.clock.now();
-    await server.db.query("INSERT INTO rooms (code, created_at, last_activity_at) VALUES ($1, $2, $2)", [code, now]);
+    // No one has looked the room up: only the sweep can have closed it.
+    await insertOpenRoom(code);
     expect((await join(code, "רבקה", "browser-rivka")).status).toBe(200);
   });
 
@@ -144,9 +151,8 @@ describe("a server that was asleep", () => {
 
     server = await startTestServer({ clock: server.clock, keepData: true });
 
-    // Only a closed room frees its code (partial unique index), and no one has looked the room up yet.
-    const now = server.clock.now();
-    await server.db.query("INSERT INTO rooms (code, created_at, last_activity_at) VALUES ($1, $2, $2)", [code, now]);
+    // No one has looked the room up: only the startup sweep can have closed it.
+    await insertOpenRoom(code);
     expect((await join(code, "רבקה", "browser-rivka")).status).toBe(200);
   });
 });

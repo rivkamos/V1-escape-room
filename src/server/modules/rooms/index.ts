@@ -2,7 +2,7 @@ import type { ModuleFactory } from "../../module";
 import type { Connection } from "../../ws/hub";
 import type { RoomStateFrame, RoomUpdatedFrame, RoomView } from "../../../shared/rooms";
 import { enterRoom, exitRoom, isOnline, publishToRoom, roomMember } from "./channels";
-import { startClosingSweeps } from "./closing";
+import { startClosingSweeps, type ClosingSweeps } from "./closing";
 import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
@@ -28,7 +28,7 @@ export { touchRoom } from "./service";
  */
 export const roomsModule: ModuleFactory = (ctx) => {
   const { db, hub } = ctx;
-  let sweeps: { stop(): void } | undefined;
+  let sweeps: ClosingSweeps | undefined;
 
   /** Tells everyone in the room (but `except`) the room's current view. */
   async function publishRoomUpdated(roomId: string, options: { except?: Connection } = {}): Promise<RoomView> {
@@ -74,12 +74,13 @@ export const roomsModule: ModuleFactory = (ctx) => {
         const { code, browserId } = parseRoomJoin(message);
         const entry = await getRoomEntry(ctx, code, browserId);
         const member = { roomId: entry.roomId, playerId: entry.player.id, code: entry.room.code };
+        // Before entering: throws room_closed if a sweep closed the room since the lookup.
+        await touchRoom(db, ctx.clock, member.roomId);
         // Joining the room this connection is already in must not flash the player offline.
         if (roomMember(conn)?.playerId !== member.playerId) {
           await leaveRoom(conn);
           enterRoom(hub, conn, member);
         }
-        await touchRoom(db, ctx.clock, member.roomId);
         const room = await publishRoomUpdated(member.roomId, { except: conn });
         const frame: RoomStateFrame = { type: "room_state", room, player: { ...entry.player, online: true } };
         conn.send(frame);
@@ -89,8 +90,8 @@ export const roomsModule: ModuleFactory = (ctx) => {
     async start() {
       sweeps = await startClosingSweeps(ctx);
     },
-    stop() {
-      sweeps?.stop();
+    async stop() {
+      await sweeps?.stop();
     },
     async onDisconnect(conn) {
       await leaveRoom(conn);
