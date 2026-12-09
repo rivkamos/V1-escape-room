@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { WsMessage } from "../../../client/socket";
 import { usePuzzle } from "../../../client/use-puzzle";
 import { useHints } from "../../../client/use-hints";
+import { routeZone, useJourney } from "../../../client/use-journey";
 import { useRoom } from "../../../client/use-room";
 import { backgroundFor, useBackgrounds, useSceneBackground } from "../../../client/use-backgrounds";
 import { MAX_PLAYERS } from "../../../shared/rooms";
@@ -14,8 +15,10 @@ import { PuzzlePanel } from "../../puzzles/puzzle-panel";
 import styles from "../../rooms.module.css";
 import { ChatPanel, useChat } from "./chat-panel";
 import { HintPanel } from "./hint-panel";
-import { GameTimer, StartPanel } from "./game-timer";
+import { GameTimer } from "./game-timer";
 import timerStyles from "./game-timer.module.css";
+import { EndScreen, ExitGate, JourneyMap, StoryIntro, ZoneName, ZoneTransitionLayer } from "./journey";
+import journeyStyles from "./journey.module.css";
 
 /**
  * The room a player is in (S03 lobby), kept live over the WebSocket: full state on connect and on
@@ -34,10 +37,8 @@ export default function RoomPage() {
   const { onMessage: hintMessage } = hints;
   const backgrounds = useBackgrounds();
   const { handleMessage: backgroundsMessage } = backgrounds;
-  // The room shows the current puzzle's background (its own, else its zone's); the cave before one.
-  useSceneBackground(
-    backgroundFor(backgrounds.backgrounds, puzzle.state.kind === "ready" ? puzzle.state.puzzle : null),
-  );
+  const journey = useJourney();
+  const { handleMessage: journeyMessage } = journey;
   // Every panel sees every frame and keeps only its own types.
   const onMessage = useCallback(
     (message: WsMessage) => {
@@ -45,10 +46,19 @@ export default function RoomPage() {
       puzzleMessage(message);
       hintMessage(message);
       backgroundsMessage(message);
+      journeyMessage(message);
     },
-    [chatMessage, puzzleMessage, hintMessage, backgroundsMessage],
+    [chatMessage, puzzleMessage, hintMessage, backgroundsMessage, journeyMessage],
   );
   const { connection, send } = useRoom(code, onMessage);
+  // Before the journey starts, the story intro stands on the cave entrance (S04, issue #13).
+  const beforeStart =
+    connection.kind !== "ready" ||
+    (connection.entry.room.status === "open" && connection.entry.room.clock.startedAt === null);
+  // The room shows the current puzzle's background (its own, else its zone's); the cave before one.
+  useSceneBackground(
+    backgroundFor(backgrounds.backgrounds, !beforeStart && puzzle.state.kind === "ready" ? puzzle.state.puzzle : null),
+  );
 
   useEffect(() => {
     if (connection.kind === "not_in_room") router.replace(`/?code=${encodeURIComponent(code)}`);
@@ -85,12 +95,20 @@ export default function RoomPage() {
   const { players } = entry.room;
   // Before anyone starts the journey, the start button stands where the puzzle will be (issue #6).
   const notStarted = entry.room.status === "open" && entry.room.clock.startedAt === null;
+  // The journey (issue #13): where the room is on the route, the exit gate and the end screen.
+  const finished = entry.room.status === "finished";
+  const current = puzzle.state.kind === "ready" ? puzzle.state.puzzle : null;
+  const zone = current ? routeZone(current) : null;
+  const summary = finished ? journey.summary : null;
 
   return (
     <main className={styles.room}>
-      <header className={timerStyles.header}>
+      <header className={`${timerStyles.header} ${journeyStyles.header}`}>
+        <ZoneName zone={notStarted ? null : zone} />
         <GameTimer clock={entry.room.clock} />
+        <span aria-hidden="true" />
       </header>
+      {!notStarted && <JourneyMap zone={zone} finished={finished} progress={puzzle.progression.progress} />}
       <div className={styles.lobby}>
         <h1>{texts.room.heading}</h1>
         {status !== "connected" && (
@@ -112,8 +130,11 @@ export default function RoomPage() {
           <p className={styles.shareHint}>{texts.room.shareHint}</p>
         </section>
 
+        {current?.exit && !notStarted && !summary && <ExitGate />}
         {notStarted ? (
-          <StartPanel send={send} connected={status === "connected"} />
+          <StoryIntro send={send} connected={status === "connected"} />
+        ) : summary ? (
+          <EndScreen summary={summary} />
         ) : (
           <PuzzlePanel
             state={puzzle.state}
@@ -124,7 +145,7 @@ export default function RoomPage() {
           />
         )}
 
-        {!notStarted && puzzle.state.kind === "ready" && puzzle.state.puzzle && (
+        {!notStarted && !summary && puzzle.state.kind === "ready" && puzzle.state.puzzle && (
           <HintPanel hints={hints} puzzleId={puzzle.state.puzzle.id} connected={status === "connected"} send={send} />
         )}
 
@@ -150,6 +171,7 @@ export default function RoomPage() {
       </div>
 
       <ChatPanel chat={chat} playerId={entry.player.id} connected={status === "connected"} send={send} />
+      <ZoneTransitionLayer transition={journey.transition} progress={puzzle.progression.progress} onDone={journey.endTransition} />
     </main>
   );
 }

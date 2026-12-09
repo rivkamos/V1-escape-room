@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { WsMessage } from "../../../client/socket";
 import type { GameClockView, RoomStartFrame } from "../../../shared/rooms";
 import { texts } from "../../../texts";
@@ -72,8 +72,26 @@ export function GameTimer({ clock }: { clock: GameClockView }) {
  * Before the journey starts (S03): one primary action, "start the journey". Any player may press it,
  * also alone; the clock starts for everyone when the server confirms (`room_updated`), and this panel
  * then gives way to the puzzle.
+ * The story intro (S04, issue #13) is this panel with its own heading, story text and button label.
  */
-export function StartPanel({ send, connected }: { send(message: WsMessage): void; connected: boolean }) {
+export function StartPanel({
+  send,
+  connected,
+  heading = texts.clock.startHeading,
+  children = <p>{texts.clock.startNote}</p>,
+  startLabel = texts.clock.start,
+  startingLabel = texts.clock.starting,
+  className,
+}: {
+  send(message: WsMessage): void;
+  connected: boolean;
+  heading?: string;
+  /** Shown between the heading and the button. */
+  children?: ReactNode;
+  startLabel?: string;
+  startingLabel?: string;
+  className?: string;
+}) {
   const [pending, setPending] = useState(false);
 
   // The server's room_updated replaces this panel; if it never comes (connection lost), allow a retry.
@@ -90,9 +108,9 @@ export function StartPanel({ send, connected }: { send(message: WsMessage): void
   }
 
   return (
-    <section className={`panel ${styles.start}`} aria-labelledby="start-heading">
-      <h2 id="start-heading">{texts.clock.startHeading}</h2>
-      <p>{texts.clock.startNote}</p>
+    <section className={`panel ${styles.start} ${className ?? ""}`} aria-labelledby="start-heading">
+      <h2 id="start-heading">{heading}</h2>
+      {children}
       <button
         type="button"
         className="primary"
@@ -100,7 +118,7 @@ export function StartPanel({ send, connected }: { send(message: WsMessage): void
         disabled={!connected || pending}
         aria-busy={pending || undefined}
       >
-        {pending ? texts.clock.starting : texts.clock.start}
+        {pending ? startingLabel : startLabel}
       </button>
     </section>
   );
@@ -132,7 +150,7 @@ function announcementFor(phase: Phase): string {
 }
 
 /** "mm:ss" (minutes keep counting past 59: "75:12"). */
-function formatDuration(totalSeconds: number): string {
+export function formatDuration(totalSeconds: number): string {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
