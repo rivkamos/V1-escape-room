@@ -295,20 +295,48 @@ describe("validation on save", () => {
     }
   });
 
-  // Only while a type has no server definition yet (image_click, choice and order are being built).
-  it("accepts a puzzle of a type still being built, as JSON, and says it cannot be played yet", async () => {
-    const hotspots = {
-      ...TRIBES,
-      type: "image_click",
-      content: { hotspots: [{ id: "jar", x: 10, y: 20 }] },
-      acceptedAnswers: { hotspot: "jar" },
-    };
-    const puzzle = await create(hotspots);
+  it("accepts an image-click puzzle whose answers name its regions, and refuses one no pick can solve", async () => {
+    const jar = { id: "jar", label: "כד", x: 10, y: 20, width: 15, height: 25 };
+    const lamp = { id: "lamp", label: "נר", x: 50, y: 20, width: 10, height: 20 };
+    const content = { image: "/backgrounds/spain.svg", imageAlt: "חדר", regions: [jar, lamp] };
+    const hotspots = { ...TRIBES, type: "image_click", content, acceptedAnswers: ["jar"] };
+    expect(await create(hotspots)).toMatchObject({ ...hotspots, status: "draft", playable: true });
 
-    expect(puzzle).toMatchObject({ ...hotspots, status: "draft", playable: false });
-    expect((await save({ type: "image_click", content: [] })).code).toBe("invalid_puzzle_content");
-    expect((await save({ type: "image_click", acceptedAnswers: null })).code).toBe("invalid_accepted_answers");
-    expect((await save({ type: "image_click", acceptedAnswers: [] })).code).toBe("invalid_accepted_answers");
+    for (const acceptedAnswers of [[], ["vase"], ["jar", "jar"], "jar", [7]]) {
+      expect({ acceptedAnswers, ...(await save({ type: "image_click", content, acceptedAnswers })) }).toEqual({
+        acceptedAnswers,
+        status: 400,
+        code: "invalid_accepted_answers",
+      });
+    }
+    for (const bad of [
+      { regions: [] },
+      { regions: [jar, { ...lamp, x: 120 }] },
+      { regions: [jar, { ...jar }] },
+      { image: "https://example.com/x.png", regions: [jar] },
+    ]) {
+      expect({ bad, ...(await save({ type: "image_click", content: bad, acceptedAnswers: ["jar"] })) }).toEqual({
+        bad,
+        status: 400,
+        code: "invalid_puzzle_content",
+      });
+    }
+  });
+
+  // Only while a type has no server definition yet (choice and order are being built).
+  it("accepts a puzzle of a type still being built, as JSON, and says it cannot be played yet", async () => {
+    const choice = {
+      ...TRIBES,
+      type: "choice",
+      content: { options: [{ id: "a", text: "מנשה" }] },
+      acceptedAnswers: { option: "a" },
+    };
+    const puzzle = await create(choice);
+
+    expect(puzzle).toMatchObject({ ...choice, status: "draft", playable: false });
+    expect((await save({ type: "choice", content: [] })).code).toBe("invalid_puzzle_content");
+    expect((await save({ type: "choice", acceptedAnswers: null })).code).toBe("invalid_accepted_answers");
+    expect((await save({ type: "choice", acceptedAnswers: [] })).code).toBe("invalid_accepted_answers");
   });
 });
 
