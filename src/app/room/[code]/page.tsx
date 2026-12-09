@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useRoom } from "../../../client/use-room";
 import { errorText, texts } from "../../../texts";
 import styles from "../../rooms.module.css";
+import { ChatPanel, useChat } from "./chat-panel";
 
 /**
  * The room a player is in, kept live over the WebSocket: full state on connect and on every
@@ -15,7 +16,8 @@ import styles from "../../rooms.module.css";
 export default function RoomPage() {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
-  const { connection } = useRoom(code);
+  const chat = useChat();
+  const { connection, send } = useRoom(code, chat.onMessage);
 
   useEffect(() => {
     if (connection.kind === "not_in_room") router.replace(`/?code=${encodeURIComponent(code)}`);
@@ -68,6 +70,7 @@ export default function RoomPage() {
           ))}
         </ul>
       </section>
+      <ChatPanel chat={chat} playerId={entry.player.id} connected={status === "connected"} send={send} />
       <p className={styles.panel}>
         <Link href="/">{texts.room.leave}</Link>
       </p>

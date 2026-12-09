@@ -1,0 +1,105 @@
+/* Room chat panel (layout only; colours, fonts and spacing come from the theme variables in globals.css). */
+
+.chat {
+  margin-block-start: var(--space-4);
+  text-align: start;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.header h2 {
+  margin: 0;
+}
+
+.toggle {
+  font-size: 1rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--color-muted);
+  color: var(--color-muted);
+}
+
+.messages {
+  list-style: none;
+  margin-block: var(--space-2);
+  margin-inline: 0;
+  padding: 0;
+  max-block-size: 16rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.messages li {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-raised);
+  overflow-wrap: anywhere;
+}
+
+.messages li.mine {
+  border-inline-start: 3px solid var(--color-accent);
+}
+
+.nickname {
+  font-weight: 700;
+  color: var(--color-accent-strong);
+}
+
+.text {
+  color: var(--color-fg);
+}
+
+.time {
+  font-size: 0.85em;
+  color: var(--color-muted);
+  margin-inline-start: var(--space-1);
+}
+
+.form {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.form input {
+  flex: 1;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.form button {
+  font-size: 1rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+}
+
+.note {
+  color: var(--color-muted);
+  margin-block: var(--space-2);
+}
+
+.error {
+  color: var(--color-danger);
+  margin-block: var(--space-1) 0;
+}
+
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
