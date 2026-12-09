@@ -5,12 +5,14 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { WsMessage } from "../../../client/socket";
 import { usePuzzle } from "../../../client/use-puzzle";
+import { useHints } from "../../../client/use-hints";
 import { useRoom } from "../../../client/use-room";
 import { MAX_PLAYERS } from "../../../shared/rooms";
 import { errorText, texts } from "../../../texts";
 import { PuzzlePanel } from "../../puzzles/puzzle-panel";
 import styles from "../../rooms.module.css";
 import { ChatPanel, useChat } from "./chat-panel";
+import { HintPanel } from "./hint-panel";
 
 /**
  * The room a player is in (S03 lobby), kept live over the WebSocket: full state on connect and on
@@ -23,15 +25,18 @@ export default function RoomPage() {
   const router = useRouter();
   const chat = useChat();
   const puzzle = usePuzzle();
+  const hints = useHints();
   const { onMessage: chatMessage } = chat;
   const { handleMessage: puzzleMessage } = puzzle;
-  // Both panels see every frame and keep only their own types.
+  const { onMessage: hintMessage } = hints;
+  // Every panel sees every frame and keeps only its own types.
   const onMessage = useCallback(
     (message: WsMessage) => {
       chatMessage(message);
       puzzleMessage(message);
+      hintMessage(message);
     },
-    [chatMessage, puzzleMessage],
+    [chatMessage, puzzleMessage, hintMessage],
   );
   const { connection, send } = useRoom(code, onMessage);
 
@@ -99,6 +104,10 @@ export default function RoomPage() {
           connected={status === "connected"}
           progression={puzzle.progression}
         />
+
+        {puzzle.state.kind === "ready" && puzzle.state.puzzle && (
+          <HintPanel hints={hints} puzzleId={puzzle.state.puzzle.id} connected={status === "connected"} send={send} />
+        )}
 
         <section className="panel" aria-labelledby="players-heading">
           <header className={styles.playersHeader}>
