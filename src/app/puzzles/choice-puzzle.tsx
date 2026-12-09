@@ -12,12 +12,13 @@ import type { PuzzleProps } from "./types";
  * answer keeps the choice and puts the focus back on it.
  */
 export function ChoicePuzzle({ puzzle, submit, feedback, checking, connected, feedbackId }: PuzzleProps<ChoicePuzzleView>) {
-  const [chosen, setChosen] = useState<number | null>(null);
+  const [chosen, setChosen] = useState<string | null>(null);
   const group = useRef<HTMLFieldSetElement>(null);
   const name = useId();
   const hintId = useId();
   const solved = feedback === "correct";
-  const canSubmit = chosen !== null && !checking && !solved && connected;
+  // The choice is kept as the option text, so it stays right if the options come back reordered.
+  const canSubmit = chosen !== null && puzzle.options.includes(chosen) && !checking && !solved && connected;
 
   useEffect(() => {
     if (feedback === "wrong") group.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
@@ -25,7 +26,7 @@ export function ChoicePuzzle({ puzzle, submit, feedback, checking, connected, fe
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (canSubmit) submit(puzzle.options[chosen]);
+    if (canSubmit) submit(chosen);
   }
 
   return (
@@ -37,7 +38,7 @@ export function ChoicePuzzle({ puzzle, submit, feedback, checking, connected, fe
         </p>
         <div className={styles.choiceCards}>
           {puzzle.options.map((option, index) => {
-            const checked = chosen === index;
+            const checked = chosen === option;
             return (
               <label
                 key={index}
@@ -48,7 +49,7 @@ export function ChoicePuzzle({ puzzle, submit, feedback, checking, connected, fe
                   name={name}
                   value={index}
                   checked={checked}
-                  onChange={() => setChosen(index)}
+                  onChange={() => setChosen(option)}
                 />
                 <span>{option}</span>
               </label>

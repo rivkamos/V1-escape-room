@@ -297,24 +297,31 @@
   background: var(--color-accent);
 }
 
+.orderRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  cursor: grab;
+}
+
+.orderRow:active {
+  cursor: grabbing;
+}
+
 .orderItem {
-  inline-size: 100%;
+  flex: 1;
+  min-inline-size: 0;
   justify-content: flex-start;
   text-align: start;
   gap: var(--space-1-5);
   background: var(--color-surface-raised);
   font-weight: 400;
-  cursor: grab;
 }
 
 .orderItem[aria-pressed="true"] {
   border-color: var(--color-accent);
   box-shadow: inset 0 0 0 1px var(--color-accent);
   font-weight: 700;
-}
-
-.orderItem:active {
-  cursor: grabbing;
 }
 
 .solved .orderItem {
@@ -326,6 +333,11 @@
 }
 
 .dragHandle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--control-min);
+  min-block-size: var(--control-min);
   color: var(--color-muted);
   letter-spacing: -0.2em;
   flex: none;

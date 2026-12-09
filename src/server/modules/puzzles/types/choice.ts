@@ -6,7 +6,8 @@ import { strings } from "./strings";
 /**
  * Choice from a list: the player picks one option.
  * - `content`: `{ options: string[] }`, shown in this order. Nothing in it marks the correct option.
- * - `accepted_answers`: the text of every correct option (usually one), each exactly as in `options`.
+ * - `accepted_answers`: the text of every correct option (usually one), as in `options` (spaces at
+ *   either end do not count).
  * - answer: the chosen option's text, which must be one of `options` (else `bad_request`).
  */
 export const choicePuzzle: PuzzleTypeDefinition = {
@@ -15,7 +16,7 @@ export const choicePuzzle: PuzzleTypeDefinition = {
   },
   check(puzzle, answer) {
     if (typeof answer !== "string" || !options(puzzle).includes(answer)) throw new AppError(400, "bad_request");
-    return strings(puzzle.acceptedAnswers).includes(answer);
+    return strings(puzzle.acceptedAnswers).some((accepted) => accepted.trim() === answer.trim());
   },
 };
 

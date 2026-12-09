@@ -1,30 +1,34 @@
 import type { PuzzleTypeDefinition } from ".";
 import { AppError } from "../../../errors";
-import { basePublicView } from "../puzzle";
+import { basePublicView, type Puzzle } from "../puzzle";
 import { strings } from "./strings";
 
 /**
  * Ordering (drag to the right order): chronology or matching.
- * - `content`: unused.
- * - `accepted_answers`: every item, as a string array in the correct order. It is the only place
- *   the items are stored, so the public view cannot drift from the answer.
- * - answer: every item, each exactly once, in the player's order (else `bad_request`).
+ * - `content`: `{ items: string[] }`, the items to order, in any order (the view shuffles them).
+ * - `accepted_answers`: the same items as a string array, in the correct order.
+ * - answer: every item of `content.items`, each exactly once, in the player's order (else `bad_request`).
  *
- * The view shows the items shuffled, and the shuffle does not depend on the correct order: the items
- * are sorted first, then shuffled with a seed taken from the puzzle id. So players see the same order
- * in every room and tab, and that order tells them nothing about the answer. It is never the sorted
- * order either, which is often the answer itself (years, numbers).
+ * The view shows the items sorted, then shuffled with a seed taken from the puzzle id, so players see
+ * the same order in every room and tab. The correct order plays no part in it except that the shown
+ * order is never the correct one (when that can be avoided), and preferably not the sorted one either,
+ * which is often the answer itself (years, numbers).
  */
 export const orderPuzzle: PuzzleTypeDefinition = {
   toPublicView(puzzle) {
-    return { ...basePublicView(puzzle), type: "order", items: shuffled(strings(puzzle.acceptedAnswers), puzzle.id) };
+    return { ...basePublicView(puzzle), type: "order", items: shuffled(puzzle) };
   },
   check(puzzle, answer) {
+    if (!Array.isArray(answer) || !isPermutationOf(answer, items(puzzle))) throw new AppError(400, "bad_request");
     const correct = strings(puzzle.acceptedAnswers);
-    if (!Array.isArray(answer) || !isPermutationOf(answer, correct)) throw new AppError(400, "bad_request");
-    return answer.every((item, i) => item === correct[i]);
+    return answer.length === correct.length && answer.every((item, i) => item === correct[i]);
   },
 };
+
+function items(puzzle: Puzzle): string[] {
+  const content = puzzle.content as { items?: unknown } | null;
+  return strings(content?.items);
+}
 
 /** Whether `answer` holds exactly the strings of `items`, each as many times. */
 function isPermutationOf(answer: unknown[], items: string[]): boolean {
@@ -38,17 +42,30 @@ function isPermutationOf(answer: unknown[], items: string[]): boolean {
   return true;
 }
 
-/** `items` sorted, then shuffled (Fisher-Yates) by a generator seeded from `seed`; never left sorted. */
-function shuffled(items: string[], seed: string): string[] {
-  const sorted = [...items].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+/**
+ * The items sorted, shuffled (Fisher-Yates) by a generator seeded from the puzzle id, then rotated
+ * until the order is neither the correct one nor the sorted one; when every rotation is one of them
+ * (two items), the first that is not the correct one.
+ */
+function shuffled(puzzle: Puzzle): string[] {
+  const sorted = [...items(puzzle)].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const correct = strings(puzzle.acceptedAnswers);
   const result = [...sorted];
-  const random = mulberry32(fnv1a(seed));
+  const random = mulberry32(fnv1a(puzzle.id));
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [result[i], result[j]] = [result[j]!, result[i]!];
   }
-  if (result.length > 1 && result.every((item, i) => item === sorted[i])) result.push(result.shift()!);
-  return result;
+  const rotations = result.map((_, k) => [...result.slice(k), ...result.slice(0, k)]);
+  return (
+    rotations.find((order) => !sameOrder(order, correct) && !sameOrder(order, sorted)) ??
+    rotations.find((order) => !sameOrder(order, correct)) ??
+    result
+  );
+}
+
+function sameOrder(a: string[], b: string[]): boolean {
+  return a.length === b.length && a.every((item, i) => item === b[i]);
 }
 
 /** 32-bit FNV-1a hash of a string. */

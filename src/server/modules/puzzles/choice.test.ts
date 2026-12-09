@@ -100,6 +100,16 @@ describe("choice puzzle", () => {
     }
   });
 
+  it("ignores spaces around the correct option in the puzzle data", async () => {
+    const puzzleId = await seedChoice([" גד "]);
+    const { code } = await openRoom(server, "שרה", "browser-sarah");
+    const { ws } = await enterRoom(server, code, "browser-sarah");
+
+    ws.send({ type: "puzzle_answer", puzzleId, answer: "גד" });
+
+    expect(await ws.next("puzzle_answer_result")).toMatchObject({ correct: true });
+  });
+
   it("refuses an answer that is not one of the options", async () => {
     const { puzzleId, sarah } = await soloRoom();
 

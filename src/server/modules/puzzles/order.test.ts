@@ -17,9 +17,11 @@ afterEach(async () => {
 /** The correct (chronological) order. */
 const CHRONOLOGICAL = ["חורבן בית ראשון", "גלות בבל", "שיבת ציון", "חורבן בית שני"];
 
-function seedOrder(acceptedAnswers: unknown = CHRONOLOGICAL) {
+/** An order puzzle. Its author stored the items in the correct order too: the view must not show it. */
+function seedOrder(acceptedAnswers: unknown[] = CHRONOLOGICAL, items: unknown[] = acceptedAnswers) {
   return seedPuzzle(server, {
     type: "order",
+    content: { items },
     title: "ציר הזמן",
     prompt: "סדרו את האירועים מהמוקדם למאוחר.",
     acceptedAnswers,
@@ -58,7 +60,7 @@ describe("order puzzle", () => {
     expect([...items].sort()).toEqual([...CHRONOLOGICAL].sort());
   });
 
-  it("does not show the items in the correct order", async () => {
+  it("does not show the items in the correct order, even when it is the sorted order", async () => {
     const puzzleId = await seedOrder(["1", "2", "3", "4", "5"]);
     const { frame } = await enter("שרה", "browser-sarah");
 
@@ -66,17 +68,38 @@ describe("order puzzle", () => {
     expect((frame.puzzle as { items: string[] }).items).not.toEqual(["1", "2", "3", "4", "5"]);
   });
 
-  it("does not reveal the correct order: the view is the same whatever the correct order is", async () => {
+  it("does not show two items in the correct order, even when it is the reverse of the sorted order", async () => {
+    await seedOrder(["2000", "1500"]);
+    const { frame } = await enter("שרה", "browser-sarah");
+
+    expect(frame).toMatchObject({ puzzle: { items: ["1500", "2000"] } });
+  });
+
+  it("does not reveal the correct order: the view is the same whatever other order is correct", async () => {
     const { puzzleId, frame } = await soloRoom();
-    // Fixture: the same puzzle with another correct order (as the admin screen would edit it).
-    await server.db.query("UPDATE puzzles SET accepted_answers = $2 WHERE id = $1", [
-      puzzleId,
-      JSON.stringify([...CHRONOLOGICAL].reverse()),
-    ]);
+    const shown = (frame.puzzle as { items: string[] }).items;
+    const [a, b, c, d] = shown as [string, string, string, string];
+    // Fixture: the same puzzle with other correct orders (as the admin screen would edit it).
+    const viewWhenCorrectIs = async (order: string[], browserId: string) => {
+      await server.db.query("UPDATE puzzles SET accepted_answers = $2 WHERE id = $1", [puzzleId, JSON.stringify(order)]);
+      return (await enter("רבקה", browserId)).frame;
+    };
 
-    const rivka = await enter("רבקה", "browser-rivka");
+    const first = await viewWhenCorrectIs([b, a, c, d], "browser-1");
+    const second = await viewWhenCorrectIs([a, b, d, c], "browser-2");
 
-    expect(rivka.frame).toEqual(frame);
+    expect(second).toEqual(first);
+    expect(first).toMatchObject({ puzzle: { id: puzzleId, type: "order" } });
+  });
+
+  it("takes numbers in the puzzle data as text", async () => {
+    const puzzleId = await seedOrder([1492, 1948, 1967], [1967, 1492, 1948]);
+    const { ws, frame } = await enter("שרה", "browser-sarah");
+    expect([...(frame.puzzle as { items: string[] }).items].sort()).toEqual(["1492", "1948", "1967"]);
+
+    ws.send({ type: "puzzle_answer", puzzleId, answer: ["1492", "1948", "1967"] });
+
+    expect(await ws.next("puzzle_answer_result")).toMatchObject({ correct: true });
   });
 
   it("checks the order on the server: the correct order is correct", async () => {

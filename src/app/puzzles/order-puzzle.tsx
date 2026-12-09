@@ -43,7 +43,7 @@ export function OrderPuzzle({ puzzle, submit, feedback, checking, connected, fee
   const pool = items.map((_, id) => id).filter((id) => !sequence.includes(id));
   const solved = feedback === "correct";
   const locked = solved || checking;
-  const complete = pool.length === 0;
+  const complete = items.length > 0 && pool.length === 0;
   const canSubmit = complete && !checking && !solved && connected;
   const position = selected === null ? -1 : sequence.indexOf(selected);
   const selectedInPool = selected !== null && position === -1;
@@ -107,6 +107,9 @@ export function OrderPuzzle({ puzzle, submit, feedback, checking, connected, fee
     event.preventDefault();
     if (dropTarget?.list !== "pool") setDropTarget({ list: "pool" });
   }
+  function dragLeave(event: DragEvent) {
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null);
+  }
   function drop(event: DragEvent) {
     event.preventDefault();
     if (dragging !== null && dropTarget?.list === "sequence") place(dragging, dropTarget.at);
@@ -114,28 +117,38 @@ export function OrderPuzzle({ puzzle, submit, feedback, checking, connected, fee
     dragEnd();
   }
 
-  function itemButton(id: number, label?: string) {
+  /**
+   * One item: the whole row is draggable, the handle is outside the button (Firefox does not start a
+   * drag on a <button>), and the button selects the item for the keyboard path.
+   */
+  function itemRow(id: number, className: string, slot?: number) {
     return (
-      <button
-        type="button"
-        className={styles.orderItem}
-        aria-pressed={selected === id}
+      <li
+        key={id}
+        className={`${styles.orderRow} ${className} ${dragging === id ? styles.dragging : ""}`}
+        data-slot={slot === undefined ? undefined : ""}
         draggable={!locked}
-        disabled={locked}
-        onClick={() => select(id)}
         onDragStart={(event) => dragStart(event, id)}
         onDragEnd={dragEnd}
       >
         <span className={styles.dragHandle} aria-hidden="true" title={texts.puzzle.order.dragHandle}>
           ⋮⋮
         </span>
-        {label !== undefined && (
-          <span className={`${styles.slotNumber} ltr`} aria-hidden="true">
-            {label}
-          </span>
-        )}
-        <span className={styles.orderText}>{items[id]}</span>
-      </button>
+        <button
+          type="button"
+          className={styles.orderItem}
+          aria-pressed={selected === id}
+          disabled={locked}
+          onClick={() => select(id)}
+        >
+          {slot !== undefined && (
+            <span className={`${styles.slotNumber} ltr`} aria-hidden="true">
+              {slot + 1}
+            </span>
+          )}
+          <span className={styles.orderText}>{items[id]}</span>
+        </button>
+      </li>
     );
   }
 
@@ -166,13 +179,10 @@ export function OrderPuzzle({ puzzle, submit, feedback, checking, connected, fee
             aria-labelledby={poolLabelId}
             aria-describedby={hintId}
             onDragOver={dragOverPool}
+            onDragLeave={dragLeave}
             onDrop={drop}
           >
-            {pool.map((id) => (
-              <li key={id} className={dragging === id ? styles.dragging : ""}>
-                {itemButton(id)}
-              </li>
-            ))}
+            {pool.map((id) => itemRow(id, ""))}
             {pool.length === 0 && <li className={styles.emptyNote}>{texts.puzzle.order.poolEmpty}</li>}
           </ul>
         </div>
@@ -185,19 +195,12 @@ export function OrderPuzzle({ puzzle, submit, feedback, checking, connected, fee
             aria-labelledby={sequenceLabelId}
             aria-describedby={`${statusId} ${feedbackId}`}
             onDragOver={dragOverSequence}
+            onDragLeave={dragLeave}
             onDrop={drop}
           >
             {sequence.map((id, index) => {
               const before = dropTarget?.list === "sequence" && dropTarget.at === index;
-              return (
-                <li
-                  key={id}
-                  className={`${before ? styles.dropBefore : ""} ${dragging === id ? styles.dragging : ""} ${solved ? styles.solved : ""}`}
-                  data-slot
-                >
-                  {itemButton(id, String(index + 1))}
-                </li>
-              );
+              return itemRow(id, `${before ? styles.dropBefore : ""} ${solved ? styles.solved : ""}`, index);
             })}
             {sequence.length === 0 && <li className={styles.emptyNote}>{texts.puzzle.order.sequenceEmpty}</li>}
           </ol>

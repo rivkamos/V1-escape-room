@@ -58,8 +58,8 @@ export interface ChoicePuzzleView extends PuzzleViewBase {
 
 /**
  * An ordering puzzle (chronology or matching): put every item in the right order. `items` come in a
- * fixed shuffled order that does not depend on the correct one. The answer is every one of `items`,
- * each once, in the player's order.
+ * fixed shuffled order (the same in every room) that is never the correct one. The answer is every
+ * one of `items`, each once, in the player's order.
  */
 export interface OrderPuzzleView extends PuzzleViewBase {
   type: "order";
