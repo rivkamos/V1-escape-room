@@ -60,11 +60,7 @@ body {
 }
 
 body {
-  min-height: 100vh;
   background-color: var(--color-bg);
-  background-image: var(--scene-shade), var(--scene-image);
-  background-size: cover;
-  background-position: center;
   background-attachment: fixed;
   color: var(--color-fg);
   font-family: var(--font-body);
@@ -104,6 +100,7 @@ a {
 }
 
 /* A screen showing a specific illustration: <div className="scene" style={{ "--scene-image": `url(${url})` }}> */
+body,
 .scene {
   min-height: 100vh;
   background-image: var(--scene-shade), var(--scene-image);

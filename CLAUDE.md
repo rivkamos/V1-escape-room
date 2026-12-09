@@ -24,7 +24,7 @@ migrations/NNNN_name.sql   forward-only SQL migrations
 scripts/migrate.ts         migration CLI
 src/app/                   Next.js App Router pages (client UI)
 src/app/globals.css        theme: CSS variables (--color-*, --font-*, --space-*), .panel, .scene, .ltr
-src/client/                browser-side helpers (socket.ts: open /ws; sound.ts: play("correct") + mute preference)
+src/client/                browser-side helpers (socket.ts: open /ws; sound.ts: play("correct"); mute.ts: sound-off preference)
 public/backgrounds/        hand-authored SVG illustrations (cave entrance + 5 zones, no human figures)
 src/shared/protocol.ts     wire types shared by server and browser (WsMessage, WS_PATH)
 src/shared/backgrounds.ts  ZONE_IDS, ZoneId, default zone/cave background URLs

@@ -7,8 +7,10 @@
  *   play("correct");
  *
  * `play` is a no-op while muted, on the server, or when the browser has no Web Audio.
- * The mute choice is saved in localStorage and shared by every tab of the site.
+ * Muting is in `./mute` (localStorage, shared across tabs).
  */
+
+import { isMuted } from "./mute";
 
 export const SOUND_NAMES = ["correct", "wrong", "hint", "advance", "unlock"] as const;
 
@@ -21,62 +23,8 @@ export const SOUND_NAMES = ["correct", "wrong", "hint", "advance", "unlock"] as 
  */
 export type SoundName = (typeof SOUND_NAMES)[number];
 
-const MUTE_KEY = "escape-room:muted";
 /** Overall loudness. Kept low on purpose: the game is played at home, next to other people. */
 const MASTER_GAIN = 0.12;
-
-// ---------- mute preference ----------
-
-const listeners = new Set<() => void>();
-let mutedCache: boolean | undefined;
-
-/** True when the player turned sounds off. Defaults to false (sounds on). */
-export function isMuted(): boolean {
-  if (mutedCache === undefined) mutedCache = readStoredMute();
-  return mutedCache;
-}
-
-/** Turns sounds off/on and saves the choice. */
-export function setMuted(muted: boolean): void {
-  mutedCache = muted;
-  try {
-    window.localStorage.setItem(MUTE_KEY, muted ? "1" : "0");
-  } catch {
-    // Storage may be blocked (private mode); the choice still holds for this page.
-  }
-  if (muted) void context?.suspend();
-  listeners.forEach((listener) => listener());
-}
-
-export function toggleMuted(): void {
-  setMuted(!isMuted());
-}
-
-/** Calls `listener` whenever the mute state changes (here or in another tab). Returns an unsubscribe. */
-export function subscribeMuted(listener: () => void): () => void {
-  listeners.add(listener);
-  if (listeners.size === 1) window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener("storage", onStorage);
-  };
-}
-
-function onStorage(event: StorageEvent): void {
-  if (event.key !== MUTE_KEY) return;
-  mutedCache = readStoredMute();
-  listeners.forEach((listener) => listener());
-}
-
-function readStoredMute(): boolean {
-  try {
-    return typeof window !== "undefined" && window.localStorage.getItem(MUTE_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-// ---------- playback ----------
 
 let context: AudioContext | undefined;
 let master: GainNode | undefined;

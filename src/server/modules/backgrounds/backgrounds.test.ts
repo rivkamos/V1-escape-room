@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeClock } from "../../clock";
 import { startTestServer, type TestServer } from "../../../../test/support/test-server";
 
+/** Repo `public/` folder, which Next.js serves at `/`. */
+const PUBLIC_DIR = path.resolve(import.meta.dirname, "../../../../public");
+
 describe("backgrounds", () => {
   let server: TestServer;
 
@@ -36,7 +39,7 @@ describe("backgrounds", () => {
     const urls = [body.cave, ...body.zones.map((z) => z.url)];
 
     for (const url of urls) {
-      const svg = await readFile(path.join("public", url), "utf8");
+      const svg = await readFile(path.join(PUBLIC_DIR, url), "utf8");
       expect(svg, url).toMatch(/^<svg [^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
       expect(svg, url).toMatch(/<\/svg>\s*$/);
       expect(svg, url).not.toMatch(/<image|<script|<foreignObject|href="(?!#)|url\((?!#)/i);

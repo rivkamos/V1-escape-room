@@ -20,10 +20,6 @@ export const DEFAULT_ZONE_BACKGROUNDS: Readonly<Record<ZoneId, string>> = {
   jerusalem: "/backgrounds/jerusalem.svg",
 };
 
-export function isZoneId(value: string): value is ZoneId {
-  return (ZONE_IDS as readonly string[]).includes(value);
-}
-
 /** Body of `GET /api/backgrounds`. */
 export interface BackgroundsResponse {
   cave: string;

@@ -1,10 +1,11 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { isMuted, play, subscribeMuted, toggleMuted } from "../client/sound";
+import { isMuted, subscribeMuted, toggleMuted } from "../client/mute";
+import { play } from "../client/sound";
 import { texts } from "../texts";
 
-/** Always-visible sound on/off switch. The choice is saved in localStorage (see `src/client/sound.ts`). */
+/** Always-visible sound on/off switch. The choice is saved in localStorage (see `src/client/mute.ts`). */
 export function MuteToggle() {
   // Server render and first paint assume "sound on"; the stored choice applies right after hydration.
   const muted = useSyncExternalStore(subscribeMuted, isMuted, () => false);
