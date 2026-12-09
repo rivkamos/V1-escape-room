@@ -62,7 +62,10 @@ describe("GET /api/admin/stats", () => {
   it("uses the admin's estimate until a puzzle has samples", async () => {
     const id = await seedPuzzle(server, { title: "שבעת המינים", estimatedSeconds: 300 });
 
-    expect(await stats()).toEqual({
+    const body = await stats();
+    // Numbers only: never accepted answers or hint texts.
+    expect(JSON.stringify(body)).not.toMatch(/ירושלים|רמז קטן|רמז גדול|פתרון מלא/);
+    expect(body).toEqual({
       minSamples: 20,
       puzzles: [
         {
