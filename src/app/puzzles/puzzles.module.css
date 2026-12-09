@@ -1,12 +1,10 @@
 /*
  * Puzzle area of the game screen (S05) and the typing puzzle (07a).
- * Colours, fonts and spacing come from the globals.css variables only; logical properties only (RTL).
+ * Buttons and inputs take their look and states from globals.css (52px, gold primary, focus ring,
+ * aria-invalid, aria-busy spinner); this file only lays them out. Variables only, logical properties only.
  */
 
 .puzzle {
-  margin-block-start: var(--space-4);
-  margin-inline: auto;
-  max-inline-size: 44rem;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -16,13 +14,12 @@
 
 .title {
   margin: 0;
-  font-size: 1.75rem; /* puzzle title: 28px */
+  font-size: var(--font-size-h2);
 }
 
 .prompt {
   margin: 0;
   font-size: var(--font-size-base);
-  line-height: var(--line-height);
   color: var(--color-fg);
 }
 
@@ -31,11 +28,10 @@
   flex-direction: column;
   align-items: stretch;
   gap: var(--space-1);
-  margin-block-start: var(--space-1);
 }
 
 .label {
-  font-size: 1rem; /* labels: 16px */
+  font-size: var(--font-size-label);
   font-weight: 700;
   color: var(--color-fg);
 }
@@ -43,86 +39,48 @@
 .hint {
   margin: 0;
   color: var(--color-muted);
-  font-size: 1rem;
+  font-size: var(--font-size-small);
 }
 
 .answerRow {
   display: flex;
   align-items: stretch;
-  gap: var(--space-1);
+  gap: var(--space-1-5);
 }
 
 .answerInput {
   flex: 1;
   min-inline-size: 0;
-  block-size: 52px;
-  padding-block: 0;
-  padding-inline: var(--space-2);
+  block-size: var(--control-height);
   font-size: 1.25rem;
-  text-align: start;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-small);
-  transition: border-color 0.2s;
 }
 
-.answerInput:hover {
-  border-color: var(--color-muted);
-}
-
-.answerInput:focus-visible {
-  border-color: var(--color-accent);
-}
-
-.answerInput.wrong {
-  border-color: var(--color-danger);
-}
-
-.answerInput.correct {
+.answerInput.solved {
   border-color: var(--color-success);
 }
 
 .check {
-  block-size: 52px;
   min-inline-size: 8rem;
-  padding-block: 0;
-  padding-inline: var(--space-3);
-  font-weight: 700;
 }
 
-.check:active:not(:disabled) {
-  transform: translateY(1px);
-}
-
-.answerForm[aria-busy="true"] .check {
-  cursor: progress;
-}
-
-/* This player's private verdict, right under the answer control. Text, not colour alone, carries it. */
+/* This player's private verdict, right under the answer field: words, with a coloured edge. */
 .feedback {
   margin: 0;
-  min-block-size: 1.65em;
-  font-size: 1rem;
+  min-block-size: calc(var(--font-size-label) * var(--line-height));
+  font-size: var(--font-size-label);
   font-weight: 700;
 }
 
-.feedback.correct {
-  color: var(--color-fg);
-  border-inline-start: 3px solid var(--color-success);
+.correct,
+.wrong {
+  border-inline-start: 3px solid;
   padding-inline-start: var(--space-1);
 }
 
-.feedback.wrong {
-  color: var(--color-danger);
-  border-inline-start: 3px solid var(--color-danger);
-  padding-inline-start: var(--space-1);
+.correct {
+  border-color: var(--color-success);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .answerInput {
-    transition: none;
-  }
-
-  .check:active:not(:disabled) {
-    transform: none;
-  }
+.wrong {
+  border-color: var(--color-warning);
 }

@@ -44,7 +44,8 @@ export function PuzzlePanel({ state, send, onAnswerSent, connected }: PuzzlePane
   };
 
   const message = error ? errorText(error) : feedback ? texts.puzzle[feedback] : "";
-  const tone = error ? styles.wrong : feedback ? styles[feedback] : "";
+  const tone =
+    error || feedback === "wrong" ? `error-text ${styles.wrong}` : feedback ? `success-text ${styles.correct}` : "";
 
   return (
     <section className={`panel ${styles.puzzle}`} aria-labelledby="puzzle-title">

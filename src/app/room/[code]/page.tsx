@@ -70,12 +70,56 @@ export default function RoomPage() {
   const { players } = entry.room;
 
   return (
+    <main className={styles.room}>
+      <div className={styles.lobby}>
+        <h1>{texts.room.heading}</h1>
+        {status !== "connected" && (
+          <p className={styles.connection} role="status">
+            {texts.room.reconnecting}
+          </p>
+        )}
+
+        <section className="panel" aria-labelledby="room-code-label">
+          <p id="room-code-label" className={styles.codeLabel}>
+            {texts.room.codeLabel}
+          </p>
+          <div className={styles.codeRow}>
+            <p className={`${styles.roomCode} ltr`} dir="ltr">
+              {entry.room.code}
+            </p>
+            <CopyCode code={entry.room.code} />
+          </div>
+          <p className={styles.shareHint}>{texts.room.shareHint}</p>
+        </section>
+
         <PuzzlePanel
           state={puzzle.state}
           send={send}
           onAnswerSent={puzzle.answerSent}
           connected={status === "connected"}
         />
+
+        <section className="panel" aria-labelledby="players-heading">
+          <header className={styles.playersHeader}>
+            <h2 id="players-heading">{texts.room.playersHeading}</h2>
+            <span className={styles.counter}>{texts.room.playerCount(players.length, MAX_PLAYERS)}</span>
+          </header>
+          <ul className={styles.players} aria-live="polite">
+            {players.map((p) => (
+              <li key={p.id} className={p.online ? undefined : styles.offline}>
+                <bdi>{p.nickname}</bdi>
+                {p.id === entry.player.id && <span className={styles.tag}>{texts.room.you}</span>}
+                {!p.online && <span className={styles.tag}>{texts.room.offline}</span>}
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <Link className={`button ${styles.leave}`} href="/">
+          {texts.room.leave}
+        </Link>
+      </div>
+
       <ChatPanel chat={chat} playerId={entry.player.id} connected={status === "connected"} send={send} />
     </main>
   );
