@@ -19,7 +19,8 @@ export type { Puzzle } from "./puzzle";
  * - on every `room_join` → `puzzle_current { puzzle }` to that connection (the room's current puzzle or null)
  * - `puzzle_answer { puzzleId, answer }` → `puzzle_answer_result { puzzleId, correct }` to the answering
  *   player's tabs only, and a `correct_answer` / `wrong_attempt` event. Errors: `not_in_room`,
- *   `bad_request` (malformed id or answer), `puzzle_not_current` (not the room's current puzzle).
+ *   `bad_request` (malformed id or answer), `puzzle_not_current` (not the room's current puzzle; a fresh
+ *   `puzzle_current` goes to that connection just before the error).
  *   Advancing the room on a correct answer is issue #5.
  *
  * For other modules: `currentPuzzle(db, roomId)`, `toPublicView(puzzle)`, `publishCurrentPuzzle(db, hub, roomId)`.
@@ -34,8 +35,12 @@ export const puzzlesModule: ModuleFactory = ({ db, clock, hub }) => ({
       const { puzzleId, answer } = parseAnswerFrame(message);
       await touchRoom(db, clock, roomId);
       const puzzle = await currentPuzzle(db, roomId);
-      // The room may have moved on (or the puzzle been unapproved) since the player saw it.
-      if (!puzzle || puzzle.id !== puzzleId) throw new AppError(409, "puzzle_not_current");
+      // The room may have moved on (or the puzzle been unapproved) since the player saw it: show
+      // this connection the puzzle it is on now, then refuse.
+      if (!puzzle || puzzle.id !== puzzleId) {
+        conn.send(publicFrame(puzzle));
+        throw new AppError(409, "puzzle_not_current");
+      }
       const correct = puzzleType(puzzle.type).check(puzzle, answer);
       await recordAnswer(db, { roomId, playerId, puzzleId, correct, at: clock.now() });
       const result: PuzzleAnswerResultFrame = { type: "puzzle_answer_result", puzzleId, correct };
@@ -70,6 +75,9 @@ function parseAnswerFrame(message: WsMessage): { puzzleId: string; answer: unkno
 }
 
 async function currentPuzzleFrame(db: pg.Pool, roomId: string): Promise<PuzzleCurrentFrame> {
-  const puzzle = await currentPuzzle(db, roomId);
+  return publicFrame(await currentPuzzle(db, roomId));
+}
+
+function publicFrame(puzzle: Puzzle | undefined): PuzzleCurrentFrame {
   return { type: "puzzle_current", puzzle: puzzle ? toPublicView(puzzle) : null };
 }

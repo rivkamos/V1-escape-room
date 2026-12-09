@@ -54,13 +54,14 @@ describe("puzzle_answer", () => {
     expect(await rivka.next("puzzle_answer_result")).toEqual({ type: "puzzle_answer_result", puzzleId, correct: true });
   });
 
-  it("refuses an answer to a puzzle the room is not on", async () => {
-    const { sarah } = await soloRoom();
+  it("refuses an answer to a puzzle the room is not on, and shows the player the current one", async () => {
+    const { puzzleId, sarah } = await soloRoom();
     const otherPuzzle = await seedPuzzle(server, { zone: 5, order: 1, acceptedAnswers: ["מגדל דוד"] });
 
     sarah.send({ type: "puzzle_answer", puzzleId: otherPuzzle, answer: "מגדל דוד" });
 
     expect(await sarah.next("error")).toEqual({ type: "error", code: "puzzle_not_current", requestType: "puzzle_answer" });
+    expect(await sarah.next("puzzle_current")).toMatchObject({ puzzle: { id: puzzleId, title: "חידת בדיקה" } });
   });
 
   it("refuses an answer when the room has no puzzle loaded", async () => {
@@ -72,6 +73,18 @@ describe("puzzle_answer", () => {
     ws.send({ type: "puzzle_answer", puzzleId: draft, answer: "ירושלים" });
 
     expect(await ws.next("error")).toEqual({ type: "error", code: "puzzle_not_current", requestType: "puzzle_answer" });
+  });
+
+  it("moves a player whose puzzle was unapproved mid-game on to the puzzle now in its place", async () => {
+    const { puzzleId, sarah } = await soloRoom();
+    const next = await seedPuzzle(server, { order: 2, title: "החידה הבאה", acceptedAnswers: ["חברון"] });
+    // Fixture: the admin screen (a later issue) sends an edited puzzle back to draft.
+    await server.db.query("UPDATE puzzles SET status = 'draft' WHERE id = $1", [puzzleId]);
+
+    sarah.send({ type: "puzzle_answer", puzzleId, answer: "ירושלים" });
+
+    expect(await sarah.next("error")).toEqual({ type: "error", code: "puzzle_not_current", requestType: "puzzle_answer" });
+    expect(await sarah.next("puzzle_current")).toMatchObject({ puzzle: { id: next, title: "החידה הבאה" } });
   });
 
   it("refuses an answer from a connection that has not joined a room", async () => {
