@@ -49,8 +49,9 @@ export const he = {
     answerLabel: "התשובה שלכם",
     answerHint: "אפשר לכתוב עם ניקוד או בלי, בכתיב מלא או חסר.",
     submit: "בדיקה",
-    correct: "נכון! כל הכבוד.",
-    wrong: "לא נכון. נסו שוב.",
+    checking: "בודקים...",
+    correct: "נכון! פתרתם את החידה.",
+    wrong: "עדיין לא, נסו כיוון אחר",
   },
   connection: {
     connecting: "מתחבר לשרת...",
