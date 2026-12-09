@@ -47,7 +47,8 @@ export function parsePuzzleInput(body: unknown): AdminPuzzleInput {
 export function checkTypeData(type: PuzzleType, content: unknown, acceptedAnswers: unknown): void {
   if (!isObject(content)) throw new AppError(400, "invalid_puzzle_content");
   if (acceptedAnswers === undefined || isEmpty(acceptedAnswers)) throw new AppError(400, "invalid_accepted_answers");
-  if (JSON.stringify(acceptedAnswers).length > 20_000) throw new AppError(400, "invalid_accepted_answers");
+  const tooMany = Array.isArray(acceptedAnswers) && acceptedAnswers.length > ADMIN_LIMITS.acceptedAnswersMax;
+  if (tooMany || JSON.stringify(acceptedAnswers).length > 20_000) throw new AppError(400, "invalid_accepted_answers");
   if (implementedTypes.includes(type)) puzzleType(type).validate?.({ content, acceptedAnswers });
 }
 

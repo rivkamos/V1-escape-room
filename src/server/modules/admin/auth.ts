@@ -9,6 +9,13 @@ import type { AdminLoginResult } from "../../../shared/admin";
 export const TOKEN_LIFETIME_MS = 12 * 60 * 60_000;
 
 /**
+ * Password guessing is slowed for the whole server (no per-client state: we keep no IPs): after
+ * this many wrong passwords within a window, every login is refused until the window ends.
+ */
+export const MAX_FAILED_LOGINS = 10;
+export const FAILED_LOGIN_WINDOW_MS = 60_000;
+
+/**
  * Admin login without accounts or a session table: the token is `<expiry ms>.<HMAC of the expiry>`,
  * keyed by ADMIN_PASSWORD. Nothing is stored, a token cannot be forged without the password, and
  * changing the password logs every admin out.
@@ -23,13 +30,29 @@ export function createAdminAuth(config: Config, clock: Clock) {
     return createHmac("sha256", password()).update(`admin:${expiresMs}`).digest("base64url");
   }
 
+  /** Failed logins in the current window, which started at `windowStart` (clock ms). */
+  let failures = 0;
+  let windowStart = 0;
+
   return {
-    /** `POST /api/admin/login`: checks the password in constant time and issues a token. */
+    /**
+     * `POST /api/admin/login`: checks the password in constant time and issues a token. Refuses
+     * with `admin_too_many_attempts` (429) after MAX_FAILED_LOGINS wrong passwords in a window.
+     */
     login(body: unknown): AdminLoginResult {
       const expected = password();
       const given = (body as { password?: unknown } | undefined)?.password;
       if (typeof given !== "string") throw new AppError(400, "bad_request");
-      if (!sameSecret(given, expected)) throw new AppError(401, "admin_wrong_password");
+      const now = clock.now().getTime();
+      if (now - windowStart >= FAILED_LOGIN_WINDOW_MS) {
+        windowStart = now;
+        failures = 0;
+      }
+      if (failures >= MAX_FAILED_LOGINS) throw new AppError(429, "admin_too_many_attempts");
+      if (!sameSecret(given, expected)) {
+        failures++;
+        throw new AppError(401, "admin_wrong_password");
+      }
       const expiresMs = clock.now().getTime() + TOKEN_LIFETIME_MS;
       return { token: `${expiresMs}.${sign(expiresMs)}`, expiresAt: new Date(expiresMs).toISOString() };
     },

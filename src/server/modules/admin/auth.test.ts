@@ -80,6 +80,19 @@ describe("with an admin password", () => {
     expect(await session.json()).toEqual({ expiresAt: "2026-03-01T22:00:00.000Z" });
   });
 
+  it("slows password guessing: after 10 wrong passwords in a minute, refuses every login until the minute ends", async () => {
+    for (let i = 0; i < 10; i++) expect((await login(`guess-${i}`)).status).toBe(401);
+
+    for (const password of ["guess-10", PASSWORD]) {
+      const res = await login(password);
+      expect(res.status).toBe(429);
+      expect(await res.json()).toEqual({ error: { code: "admin_too_many_attempts" } });
+    }
+
+    await server.clock.advance(60_000);
+    expect((await login(PASSWORD)).status).toBe(200);
+  });
+
   it("lets a token in for 12 hours, then asks to log in again", async () => {
     const { token } = (await (await login(PASSWORD)).json()) as { token: string };
     const headers = { authorization: `Bearer ${token}` };

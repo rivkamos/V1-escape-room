@@ -5,14 +5,15 @@ import { checkSession, forgetToken, listPuzzles, login, savedToken } from "../..
 import type { AdminPuzzle } from "../../shared/admin";
 import { errorText, texts } from "../../texts";
 import styles from "./admin.module.css";
+import type { Draft } from "./draft";
 import { PuzzleEditor } from "./puzzle-editor";
 import { StatusBadge } from "./status-badge";
 
 type Screen =
   | { name: "checking" }
-  | { name: "login"; notice?: string }
+  | { name: "login"; notice?: string; resume?: { puzzle: AdminPuzzle | null; draft: Draft } }
   | { name: "list" }
-  | { name: "edit"; puzzle: AdminPuzzle | null };
+  | { name: "edit"; puzzle: AdminPuzzle | null; resumeDraft?: Draft };
 
 /**
  * The admin screen: login with the admin password, then the puzzle list and the editor. Any
@@ -24,17 +25,17 @@ export function AdminScreen() {
   const [listError, setListError] = useState<string | null>(null);
   const [lastEdited, setLastEdited] = useState<string | null>(null);
 
-  const loggedOut = useCallback((code?: string) => {
+  const loggedOut = useCallback((code?: string, resume?: { puzzle: AdminPuzzle | null; draft: Draft }) => {
     forgetToken();
     setPuzzles(null);
-    setScreen({ name: "login", notice: code ? errorText(code) : undefined });
+    setScreen({ name: "login", notice: code ? errorText(code) : undefined, resume });
   }, []);
 
   /** Handles a failed request: back to login when the token is no longer good. True if handled. */
   const handleAuthError = useCallback(
-    (code: string): boolean => {
+    (code: string, resume?: { puzzle: AdminPuzzle | null; draft: Draft }): boolean => {
       if (code !== "admin_unauthorized" && code !== "admin_disabled") return false;
-      loggedOut(code);
+      loggedOut(code, resume);
       return true;
     },
     [loggedOut],
@@ -79,7 +80,9 @@ export function AdminScreen() {
       <LoginForm
         notice={screen.notice}
         onLoggedIn={() => {
-          setScreen({ name: "list" });
+          // Logged out in the middle of an edit: back to the editor with the unsaved changes.
+          const resume = screen.resume;
+          setScreen(resume ? { name: "edit", puzzle: resume.puzzle, resumeDraft: resume.draft } : { name: "list" });
           void reload();
         }}
       />
@@ -90,6 +93,7 @@ export function AdminScreen() {
     return (
       <PuzzleEditor
         puzzle={screen.puzzle}
+        resumeDraft={screen.resumeDraft}
         onAuthError={handleAuthError}
         onSaved={(saved) => {
           setLastEdited(saved.id);

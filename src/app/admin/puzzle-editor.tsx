@@ -7,7 +7,7 @@ import { PUZZLE_TYPES, type PuzzleType } from "../../shared/puzzles";
 import { errorText, texts } from "../../texts";
 import styles from "./admin.module.css";
 import { StatusBadge } from "./status-badge";
-import { emptyDraft, hasOwnEditor, toDraft, toInput, withType, type Draft, type DraftField } from "./draft";
+import { emptyDraft, firstMissingHint, hasOwnEditor, toDraft, toInput, withType, type Draft, type DraftField } from "./draft";
 
 /** Server error codes that point at one field: shown under it, and it gets the focus. */
 const SERVER_ERROR_FIELD: Record<string, DraftField> = {
@@ -43,19 +43,23 @@ type Busy = null | "save" | "approve" | "reject";
  */
 export function PuzzleEditor({
   puzzle: initial,
+  resumeDraft,
   onSaved,
   onClose,
   onAuthError,
 }: {
   puzzle: AdminPuzzle | null;
+  /** Unsaved edits to bring back (after logging in again). */
+  resumeDraft?: Draft;
   onSaved: (puzzle: AdminPuzzle) => void;
   onClose: () => void;
-  onAuthError: (code: string) => boolean;
+  /** True when `code` means the login is gone: the screen asks for the password, then reopens `resume`. */
+  onAuthError: (code: string, resume: { puzzle: AdminPuzzle | null; draft: Draft }) => boolean;
 }) {
   const t = texts.admin;
   const [puzzle, setPuzzle] = useState<AdminPuzzle | null>(initial);
-  const [draft, setDraft] = useState<Draft>(() => (initial ? toDraft(initial) : emptyDraft()));
-  const [saved, setSaved] = useState<Draft>(draft);
+  const [saved, setSaved] = useState<Draft>(() => (initial ? toDraft(initial) : emptyDraft()));
+  const [draft, setDraft] = useState<Draft>(resumeDraft ?? saved);
   const [errors, setErrors] = useState<Partial<Record<DraftField, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -82,17 +86,18 @@ export function PuzzleEditor({
 
   function fail(code: string) {
     setBusy(null);
-    if (onAuthError(code)) return;
+    if (onAuthError(code, { puzzle, draft })) return;
     let field = SERVER_ERROR_FIELD[code];
     if (field === "answersText" && !ownEditor) field = "answersJson";
     if (field) showErrors({ [field]: errorText(code) });
     else setFormError(errorText(code));
   }
 
-  function accept(next: AdminPuzzle, note: string) {
+  /** Shows the server's copy, unless the admin typed on while the request ran (keep that). */
+  function accept(next: AdminPuzzle, note: string, sent: Draft) {
     const nextDraft = toDraft(next);
     setPuzzle(next);
-    setDraft(nextDraft);
+    setDraft((current) => (current === sent ? nextDraft : current));
     setSaved(nextDraft);
     setBusy(null);
     setMessage(note);
@@ -109,7 +114,7 @@ export function PuzzleEditor({
     setErrors({});
     setBusy("save");
     const response = await savePuzzle(puzzle?.id ?? null, result.input);
-    if (response.ok) accept(response.value, t.saved);
+    if (response.ok) accept(response.value, t.saved, draft);
     else fail(response.code);
   }
 
@@ -118,10 +123,12 @@ export function PuzzleEditor({
     setFormError(null);
     setMessage(null);
     if (dirty) return setFormError(t.unsavedFirst);
+    const missingHint = action === "approve" ? firstMissingHint(draft) : undefined;
+    if (missingHint) return showErrors({ [missingHint]: t.errors.hintMissing });
     setErrors({});
     setBusy(action);
     const response = await setPuzzleStatus(puzzle.id, action);
-    if (response.ok) accept(response.value, action === "approve" ? t.approved : t.rejected);
+    if (response.ok) accept(response.value, action === "approve" ? t.approved : t.rejected, draft);
     else fail(response.code);
   }
 
@@ -244,7 +251,12 @@ export function PuzzleEditor({
       </p>
 
       <div className={styles.actions}>
-        <button className="primary" type="submit" disabled={busy !== null} aria-busy={busy === "save"}>
+        <button
+          className="primary"
+          type="submit"
+          disabled={busy !== null || (puzzle !== null && !dirty)}
+          aria-busy={busy === "save"}
+        >
           {busy === "save" ? t.working : t.save}
         </button>
         {puzzle && (

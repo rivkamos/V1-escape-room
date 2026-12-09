@@ -94,6 +94,9 @@ export function toInput(draft: Draft): DraftResult {
 
   const order = integer(draft.order);
   if (order === undefined || order < 0 || order > L.orderMax) errors.order = e.number;
+  for (const field of LONG_TEXT_FIELDS) {
+    if ([...draft[field].trim()].length > (field === "title" ? L.titleMax : L.longTextMax)) errors[field] = e.tooLong;
+  }
   if (draft.title.trim() === "") errors.title = e.required;
   if (draft.prompt.trim() === "") errors.prompt = e.required;
   const minutes = Number(draft.minutes.trim());
@@ -102,7 +105,8 @@ export function toInput(draft: Draft): DraftResult {
     errors.minutes = e.minutes;
   }
 
-  const content = tryJson(draft.contentJson);
+  // A type with its own editor has no type data on the page (text: none), so it saves {}.
+  const content = hasOwnEditor(draft.type) ? {} : tryJson(draft.contentJson);
   if (content === INVALID) errors.contentJson = e.json;
   else if (typeof content !== "object" || content === null || Array.isArray(content)) errors.contentJson = e.jsonObject;
 
@@ -110,6 +114,7 @@ export function toInput(draft: Draft): DraftResult {
   if (hasOwnEditor(draft.type)) {
     acceptedAnswers = answerLines(draft.answersText);
     if ((acceptedAnswers as string[]).length === 0) errors.answersText = e.answers;
+    else if ((acceptedAnswers as string[]).length > L.acceptedAnswersMax) errors.answersText = e.tooManyAnswers;
   } else {
     acceptedAnswers = tryJson(draft.answersJson);
     if (acceptedAnswers === INVALID) errors.answersJson = e.json;
@@ -134,6 +139,15 @@ export function toInput(draft: Draft): DraftResult {
     },
   };
 }
+
+/** The first hint left blank (all three are needed to approve), or undefined. */
+export function firstMissingHint(draft: Draft): DraftField | undefined {
+  return HINT_FIELDS.find((field) => draft[field].trim() === "");
+}
+
+const HINT_FIELDS = ["hintSmall", "hintBig", "hintSolution"] as const;
+
+const LONG_TEXT_FIELDS = ["title", "prompt", ...HINT_FIELDS, "explanation", "sources"] as const;
 
 function answerLines(text: string): string[] {
   return text

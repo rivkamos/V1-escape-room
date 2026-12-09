@@ -47,7 +47,16 @@ export async function insertPuzzle(db: pg.Pool, input: AdminPuzzleInput, at: Dat
   return toAdminPuzzle(rows[0]!);
 }
 
-/** Saves an edit. Any edit sends the puzzle back to draft, until it is approved again. */
+/** Whether the saved input differs from the stored row (in an UPDATE, the columns are the old values). */
+const CHANGED = `(zone, sort_order, interaction_type, title, prompt, content, accepted_answers, hint_small,
+    hint_big, hint_solution, estimated_seconds, explanation, sources, is_exit_puzzle)
+  IS DISTINCT FROM ($1::smallint, $2::integer, $3::text, $4::text, $5::text, $6::jsonb, $7::jsonb, $8::text,
+    $9::text, $10::text, $11::integer, $12::text, $13::text, $14::boolean)`;
+
+/**
+ * Saves an edit. Any change sends the puzzle back to draft, until it is approved again; saving it
+ * unchanged keeps its status (and `updatedAt`).
+ */
 export async function updatePuzzle(
   db: pg.Pool,
   id: string,
@@ -58,7 +67,8 @@ export async function updatePuzzle(
     `UPDATE puzzles SET zone = $1, sort_order = $2, interaction_type = $3, title = $4, prompt = $5,
        content = $6, accepted_answers = $7, hint_small = $8, hint_big = $9, hint_solution = $10,
        estimated_seconds = $11, explanation = $12, sources = $13, is_exit_puzzle = $14,
-       status = 'draft', updated_at = $15
+       status = CASE WHEN ${CHANGED} THEN 'draft' ELSE status END,
+       updated_at = CASE WHEN ${CHANGED} THEN $15 ELSE updated_at END
      WHERE id = $16
      RETURNING *`,
     [...inputValues(input), at, id],

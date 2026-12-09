@@ -107,6 +107,17 @@ describe("creating and editing", () => {
     });
   });
 
+  it("keeps an approved puzzle approved when it is saved without a change", async () => {
+    const { id } = await create();
+    await admin(`/api/admin/puzzles/${id}/approve`, { method: "POST" });
+    await server.clock.advance(60_000);
+
+    const res = await admin(`/api/admin/puzzles/${id}`, { method: "PUT", body: TRIBES });
+
+    expect(await res.json()).toMatchObject({ puzzle: { status: "approved", updatedAt: "2026-03-01T10:00:00.000Z" } });
+    expect(await puzzleInGame()).toMatchObject({ id });
+  });
+
   it("sends a rejected puzzle back to draft when it is edited", async () => {
     const { id } = await create();
     await admin(`/api/admin/puzzles/${id}/reject`, { method: "POST" });
@@ -210,6 +221,7 @@ describe("validation on save", () => {
       ["מנשה", "   "],
       ["?!"],
       ["א".repeat(201)],
+      Array.from({ length: 51 }, (_, i) => `מנשה ${i}`),
       null,
       { answer: "מנשה" },
     ]) {
