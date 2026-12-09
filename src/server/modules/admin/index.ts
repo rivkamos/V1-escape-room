@@ -6,6 +6,9 @@ import { loadDrafts } from "./drafts";
 import { approvePuzzle, findPuzzle, insertPuzzle, listPuzzles, setStatus, updatePuzzle } from "./repo";
 import { checkTypeData, hasAllHints, isUuid, parsePuzzleInput } from "./validate";
 
+/** Admin login for other modules' admin-only routes (e.g. `GET /api/admin/stats`, #8): `createAdminAuth(config, clock).require(req)`. */
+export { createAdminAuth, type AdminAuth } from "./auth";
+
 /**
  * Admin screen API (`/admin` page): content editing behind ADMIN_PASSWORD, no accounts.
  *

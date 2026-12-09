@@ -4,6 +4,7 @@ import type { RoomStateFrame, RoomUpdatedFrame, RoomView } from "../../../shared
 import { enterRoom, exitRoom, isOnline, publishToRoom, requireRoomMember, roomMember } from "./channels";
 import { startClosingSweeps, type ClosingSweeps } from "./closing";
 import { startGame } from "./game-clock";
+import { roomMoved } from "./moves";
 import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
@@ -12,6 +13,8 @@ export { touchRoom } from "./service";
 export { pinCurrentPuzzle, roomPosition, roomSolves, solvePuzzle } from "./progress";
 export type { RoomPosition, Solve, SolveOutcome } from "./progress";
 export { gameClockView } from "./game-clock";
+export { onRoomMoved } from "./moves";
+export { idleCutoff } from "./closing";
 
 /**
  * Rooms and game engine: create/join room, players, reconnect, progression, game clock, 24h closing.
@@ -94,6 +97,7 @@ export const roomsModule: ModuleFactory = (ctx) => {
         const { roomId } = requireRoomMember(conn);
         await touchRoom(db, ctx.clock, roomId);
         if (await startGame(db, ctx.clock, roomId)) {
+          await roomMoved(db, roomId);
           await publishRoomUpdated(ctx, roomId);
         } else {
           // Already started (or finished): this browser may have missed it, so it gets the current view.

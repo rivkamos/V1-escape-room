@@ -325,6 +325,9 @@ export const he = {
     announce: (level: string, nickname: string | null) =>
       nickname === null ? `${level} נפתח אוטומטית` : `${level} נפתח על ידי ${nickname}`,
     offline: "אפשר לפתוח רמז כשהחיבור יחזור.",
+    /** Gentle, non-modal notice when the server opens the small hint by itself (issue #8). */
+    autoNotice: "עבר קצת זמן על החידה הזאת, אז הרמז הקטן נפתח לכם מעצמו.",
+    autoNoticeDismiss: "הבנתי",
   },
   /** The shared 45-minute clock and the start of the journey (issue #6). */
   clock: {

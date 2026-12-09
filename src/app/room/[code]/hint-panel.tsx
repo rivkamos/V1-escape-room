@@ -12,6 +12,8 @@ import styles from "./hint-panel.module.css";
  * hint, big hint, full solution, with an inline (non-modal) confirmation before the full solution.
  * An opened hint is shown to everyone in the room with who opened it. Only the next level has a
  * button; the ones after it say what unlocks them. New hints are announced in a polite live region.
+ * When the server opens the small hint by itself (issue #8), a gentle notice says so above the levels
+ * until dismissed: no modal, no focus change (the live region already announces it).
  */
 export function HintPanel({
   hints: state,
@@ -27,6 +29,8 @@ export function HintPanel({
 }) {
   /** The puzzle whose full solution this player is about to confirm, or null. */
   const [confirmingFor, setConfirmingFor] = useState<string | null>(null);
+  /** The automatic hint whose notice this player dismissed (its puzzle and time), or null. */
+  const [dismissedAuto, setDismissedAuto] = useState<string | null>(null);
   const openButton = useRef<HTMLButtonElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
   const { hints, pending, error, latest, requested } = state;
@@ -60,6 +64,10 @@ export function HintPanel({
     }
   }
 
+  const autoKey =
+    latest?.source === "auto" && latest.puzzleId === puzzleId ? `${latest.puzzleId}@${latest.openedAt}` : null;
+  const showAutoNotice = autoKey !== null && autoKey !== dismissedAuto;
+
   const announcement =
     latest && latest.puzzleId === puzzleId
       ? texts.hints.announce(
@@ -77,6 +85,30 @@ export function HintPanel({
       <p className="visually-hidden" role="status" aria-live="polite">
         {announcement}
       </p>
+      {showAutoNotice && (
+        <div className={styles.autoNotice}>
+          <svg className={styles.autoIcon} viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" focusable="false">
+            <path
+              d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </svg>
+          <p id="auto-hint-notice" className={styles.autoText}>
+            {texts.hints.autoNotice}
+          </p>
+          <button
+            type="button"
+            className={styles.autoDismiss}
+            aria-describedby="auto-hint-notice"
+            onClick={() => setDismissedAuto(autoKey)}
+          >
+            {texts.hints.autoNoticeDismiss}
+          </button>
+        </div>
+      )}
       <ol className={styles.levels}>
         {HINT_LEVELS.map((level) => {
           const hint = opened.get(level);
