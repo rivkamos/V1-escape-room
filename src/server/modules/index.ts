@@ -1,5 +1,6 @@
 import type { ModuleFactory } from "../module";
 import { adminModule } from "./admin";
+import { backgroundsModule } from "./backgrounds";
 import { chatModule } from "./chat";
 import { healthModule } from "./health";
 import { hintsModule } from "./hints";
@@ -19,4 +20,5 @@ export const allModules: ModuleFactory[] = [
   chatModule,
   adminModule,
   statsModule,
+  backgroundsModule,
 ];

@@ -20,6 +20,12 @@ export const he = {
     connected: "מחובר",
     disconnected: "החיבור לשרת נותק",
   },
+  sound: {
+    mute: "השתקת הצלילים",
+    unmute: "הפעלת הצלילים",
+    onState: "צלילים פועלים",
+    mutedState: "צלילים מושתקים",
+  },
   /** Keyed by the `code` the server sends in `{ error: { code } }` and WebSocket `{ type: "error", code }`. */
   errors: {
     not_found: "הדף המבוקש לא נמצא.",
