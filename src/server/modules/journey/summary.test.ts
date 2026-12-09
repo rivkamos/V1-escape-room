@@ -76,19 +76,17 @@ describe("when the room gets out", () => {
     await sarah.next("room_updated");
     await rivka.next("room_updated");
 
+    // Each puzzle's automatic hint (#8) opens the small hint at half its 5-minute estimate; the
+    // players ask for the big hints themselves.
     await server.clock.advance(10 * MINUTE);
-    sarah.send({ type: "hint_request", puzzleId: species, level: 1 });
-    await sarah.next("hint_opened");
+    await settle(rivka);
     rivka.send({ type: "hint_request", puzzleId: species, level: 2 });
-    await rivka.next("hint_opened");
+    expect(await rivka.next("hint_opened")).toMatchObject({ hint: { level: 2, source: "manual" } });
     await solve(sarah, species, "תמר");
-    // An automatic hint on the exit puzzle (issue #8 opens these): a fixture event.
-    await server.db.query(
-      `INSERT INTO events (room_id, puzzle_id, type, hint_level, created_at)
-       SELECT id, $2, 'auto_hint', 1, $3 FROM rooms WHERE code = $1`,
-      [code, gate, server.clock.now()],
-    );
     await server.clock.advance(20 * MINUTE);
+    await settle(sarah);
+    sarah.send({ type: "hint_request", puzzleId: gate, level: 2 });
+    expect(await sarah.next("hint_opened")).toMatchObject({ hint: { level: 2, source: "manual" } });
     await solve(rivka, gate, "שער");
 
     const expected = {
@@ -100,7 +98,7 @@ describe("when the room gets out", () => {
         { puzzleId: species, zone: 1, title: "שבעת המינים", solvedBy: { nickname: "שרה" }, solvedAt: "2026-03-01T10:10:00.000Z" },
         { puzzleId: gate, zone: 5, title: "השער הגדול", solvedBy: { nickname: "רבקה" }, solvedAt: "2026-03-01T10:30:00.000Z" },
       ],
-      hints: { manual: 2, auto: 1 },
+      hints: { manual: 2, auto: 2 },
     };
     for (const ws of [sarah, rivka]) {
       // After the finished room view, which stops the clock.
@@ -124,7 +122,8 @@ describe("when the room gets out", () => {
     expect((await sarah.next<{ summary: unknown }>("journey_summary")).summary).toMatchObject({
       elapsedMs: 2_760_000,
       late: true,
-      hints: { manual: 0, auto: 0 },
+      // The exit puzzle's automatic hint opened while the room was on it; nobody asked for one.
+      hints: { manual: 0, auto: 1 },
     });
   });
 
