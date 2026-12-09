@@ -1,4 +1,7 @@
 import type pg from "pg";
+
+/** A pool or a client inside a transaction. */
+type Queryable = pg.Pool | pg.PoolClient;
 import type { PuzzleType } from "../../../shared/puzzles";
 import type { Puzzle } from "./puzzle";
 import { implementedTypes } from "./types";
@@ -26,7 +29,7 @@ interface PuzzleRow {
  * order within the zone. Drafts and rejected puzzles never load, so editing content in the database
  * (admin screen) changes the game without a code change.
  */
-export async function gameOrder(db: pg.Pool): Promise<string[]> {
+export async function gameOrder(db: Queryable): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
     `SELECT id FROM puzzles
      WHERE status = 'approved' AND interaction_type = ANY($1)
@@ -46,21 +49,30 @@ export async function playablePuzzle(db: pg.Pool, id: string): Promise<Puzzle | 
 }
 
 /** The puzzles with these ids, whatever their status (e.g. solved puzzles unapproved since), by id. */
-export async function puzzlesById(db: pg.Pool, ids: readonly string[]): Promise<Map<string, Puzzle>> {
+export async function puzzlesById(db: Queryable, ids: readonly string[]): Promise<Map<string, Puzzle>> {
   if (ids.length === 0) return new Map();
   const { rows } = await db.query<PuzzleRow>("SELECT * FROM puzzles WHERE id = ANY($1::uuid[])", [ids]);
   return new Map(rows.map((r) => [r.id, toPuzzle(r)]));
 }
 
-/** Records a wrong answer in `events` as a `wrong_attempt` (read later by stats). Solves are recorded by `solvePuzzle` (rooms). */
+/**
+ * Records a wrong answer in `events` as a `wrong_attempt` (read later by stats), but only while
+ * `puzzleId` is still the room's current puzzle. The row lock waits for a solve in progress
+ * (`solvePuzzle` holds the room's row lock), so a wrong answer that races a solve is not recorded.
+ * Returns whether it was recorded. Solves are recorded by `solvePuzzle` (rooms).
+ */
 export async function recordWrongAttempt(
   db: pg.Pool,
   event: { roomId: string; playerId: string; puzzleId: string; at: Date },
-): Promise<void> {
-  await db.query(
-    "INSERT INTO events (room_id, player_id, puzzle_id, type, created_at) VALUES ($1, $2, $3, 'wrong_attempt', $4)",
+): Promise<boolean> {
+  const { rowCount } = await db.query(
+    `INSERT INTO events (room_id, player_id, puzzle_id, type, created_at)
+     SELECT id, $2, $3, 'wrong_attempt', $4 FROM rooms
+     WHERE id = $1 AND status = 'open' AND current_puzzle_id = $3
+     FOR SHARE`,
     [event.roomId, event.playerId, event.puzzleId, event.at],
   );
+  return rowCount === 1;
 }
 
 function toPuzzle(row: PuzzleRow): Puzzle {

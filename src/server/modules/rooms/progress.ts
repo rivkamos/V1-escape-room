@@ -71,7 +71,7 @@ export async function pinCurrentPuzzle(
 ): Promise<boolean> {
   const { rowCount } = await db.query(
     `UPDATE rooms SET current_puzzle_id = $3
-     WHERE id = $1 AND status = 'open' AND current_puzzle_id IS NOT DISTINCT FROM $2`,
+     WHERE id = $1 AND status <> 'finished' AND current_puzzle_id IS NOT DISTINCT FROM $2`,
     [roomId, expected, puzzleId],
   );
   return rowCount === 1;

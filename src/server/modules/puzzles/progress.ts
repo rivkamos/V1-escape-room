@@ -1,11 +1,12 @@
 import type pg from "pg";
+import { inTransaction } from "../../db/transaction";
 import type { ProgressView, SolveView } from "../../../shared/puzzles";
 import { pinCurrentPuzzle, roomPosition, roomSolves, type Solve } from "../rooms";
 import type { Puzzle } from "./puzzle";
 import { gameOrder, playablePuzzle, puzzlesById } from "./repo";
 
 /** How often `currentPuzzle` retries when the room moved on while it was pinning a puzzle. */
-const PIN_ATTEMPTS = 3;
+const PIN_ATTEMPTS = 10;
 
 /**
  * The puzzle the room is on. That is the puzzle the room is pinned to (`rooms.current_puzzle_id`) while
@@ -25,18 +26,26 @@ export async function resolveCurrentPuzzle(db: pg.Pool, roomId: string): Promise
     const nextId = (await gameOrder(db)).find((id) => !solved.has(id));
     if (!nextId) return undefined;
     // Another answer or join may have moved the room meanwhile: then look again.
-    const pinnedNow = await pinCurrentPuzzle(db, roomId, position.currentPuzzleId, nextId);
-    if (pinnedNow || attempt >= PIN_ATTEMPTS) return playablePuzzle(db, nextId);
+    // Never hand out a puzzle the room is not pinned to: an answer to it would be refused.
+    if (await pinCurrentPuzzle(db, roomId, position.currentPuzzleId, nextId)) return playablePuzzle(db, nextId);
+    if (attempt >= PIN_ATTEMPTS) throw new Error(`Could not pin the current puzzle of room ${roomId}`);
   }
 }
 
 /** Everything the room has solved, who solved it and when, with the explanations it unlocked. */
 export async function roomProgress(db: pg.Pool, roomId: string): Promise<ProgressView> {
-  const [solves, order, position] = await Promise.all([roomSolves(db, roomId), gameOrder(db), roomPosition(db, roomId)]);
-  const puzzles = await puzzlesById(
-    db,
-    solves.map((s) => s.puzzleId),
-  );
+  // One snapshot, so a solve committing meanwhile is either fully in it (solve, finished) or not at all.
+  const { solves, order, position, puzzles } = await inTransaction(db, async (client) => {
+    await client.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY");
+    const solves = await roomSolves(client, roomId);
+    const order = await gameOrder(client);
+    const position = await roomPosition(client, roomId);
+    const puzzles = await puzzlesById(
+      client,
+      solves.map((s) => s.puzzleId),
+    );
+    return { solves, order, position, puzzles };
+  });
   const solved = solves.flatMap((s) => {
     const puzzle = puzzles.get(s.puzzleId);
     return puzzle ? [toSolveView(s, puzzle)] : [];

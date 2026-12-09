@@ -147,7 +147,10 @@ export interface SolveView {
 export interface ProgressView {
   /** Solved puzzles, in the order the room solved them. The current puzzle's number is `solved.length + 1`. */
   solved: SolveView[];
-  /** Puzzles in the game: approved puzzles, plus any the room solved that were unapproved since. */
+  /**
+   * Puzzles in the game: approved puzzles, plus any the room solved that were unapproved since. As of
+   * the last join or solve: approving puzzles mid-game shows in the count at the next solve.
+   */
   total: number;
   /** The room has solved every puzzle (the room's status is then `finished`). */
   finished: boolean;

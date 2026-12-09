@@ -85,10 +85,16 @@ it("keeps the safe shut for a wrong code, and tells only the player who tried it
 
 it("accepts any of the safe's accepted codes", async () => {
   const { puzzleId, sarah } = await safeRoom({ acceptedAnswers: ["0512", "1205"] });
+  // A correct code moves the room on (issue #5), so the second code is tried in a second room.
+  const other = await openRoom(server, "משה", "browser-moshe");
+  const moshe = (await enterRoom(server, other.code, "browser-moshe")).ws;
 
-  for (const answer of ["0512", "1205"]) {
-    sarah.send({ type: "puzzle_answer", puzzleId, answer });
-    expect(await sarah.next("puzzle_answer_result")).toMatchObject({ correct: true });
+  for (const [ws, answer] of [
+    [sarah, "0512"],
+    [moshe, "1205"],
+  ] as const) {
+    ws.send({ type: "puzzle_answer", puzzleId, answer });
+    expect(await ws.next("puzzle_answer_result")).toMatchObject({ correct: true });
   }
 });
 

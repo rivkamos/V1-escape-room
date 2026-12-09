@@ -64,7 +64,9 @@ export const puzzlesModule: ModuleFactory = ({ db, clock, hub }) => ({
       if (!puzzle || puzzle.id !== puzzleId) return refuseStale(db, conn, { roomId, puzzleId }, puzzle);
 
       if (!puzzleType(puzzle.type).check(puzzle, answer)) {
-        await recordWrongAttempt(db, { roomId, playerId, puzzleId, at: clock.now() });
+        const recorded = await recordWrongAttempt(db, { roomId, playerId, puzzleId, at: clock.now() });
+        // Another player's answer solved the puzzle meanwhile: not wrong, moving on together.
+        if (!recorded) return refuseStale(db, conn, { roomId, puzzleId }, await currentPuzzle(db, roomId));
         sendToPlayer(hub, playerId, answerResult(puzzleId, false));
         return;
       }

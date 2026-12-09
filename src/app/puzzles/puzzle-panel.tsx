@@ -35,7 +35,7 @@ export function PuzzlePanel({ state, send, onAnswerSent, connected, progression 
     <>
       {/* Exists before the card mounts, so screen readers announce each new solve once. */}
       <p className="visually-hidden" role="status" aria-live="polite">
-        {card?.live ? `${texts.puzzle.solvedBy} ${card.solve.solvedBy.nickname}` : ""}
+        {card?.live ? `${texts.puzzle.solvedBy} ${card.solve.solvedBy.nickname}: ${card.solve.title}` : ""}
       </p>
       {card && progression && (
         <SolveCard key={card.solve.puzzleId} solve={card.solve} live={card.live} onClose={progression.closeCard} />
