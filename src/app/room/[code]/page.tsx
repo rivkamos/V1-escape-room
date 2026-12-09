@@ -7,6 +7,7 @@ import type { WsMessage } from "../../../client/socket";
 import { usePuzzle } from "../../../client/use-puzzle";
 import { useHints } from "../../../client/use-hints";
 import { useRoom } from "../../../client/use-room";
+import { backgroundFor, useBackgrounds, useSceneBackground } from "../../../client/use-backgrounds";
 import { MAX_PLAYERS } from "../../../shared/rooms";
 import { errorText, texts } from "../../../texts";
 import { PuzzlePanel } from "../../puzzles/puzzle-panel";
@@ -29,14 +30,21 @@ export default function RoomPage() {
   const { onMessage: chatMessage } = chat;
   const { handleMessage: puzzleMessage } = puzzle;
   const { onMessage: hintMessage } = hints;
+  const backgrounds = useBackgrounds();
+  const { handleMessage: backgroundsMessage } = backgrounds;
+  // The room shows the current puzzle's background (its own, else its zone's); the cave before one.
+  useSceneBackground(
+    backgroundFor(backgrounds.backgrounds, puzzle.state.kind === "ready" ? puzzle.state.puzzle : null),
+  );
   // Every panel sees every frame and keeps only its own types.
   const onMessage = useCallback(
     (message: WsMessage) => {
       chatMessage(message);
       puzzleMessage(message);
       hintMessage(message);
+      backgroundsMessage(message);
     },
-    [chatMessage, puzzleMessage, hintMessage],
+    [chatMessage, puzzleMessage, hintMessage, backgroundsMessage],
   );
   const { connection, send } = useRoom(code, onMessage);
 
