@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { getBrowserId, getSavedNickname } from "../../../client/identity";
-import { joinRoom } from "../../../client/rooms-api";
+import { getBrowserId } from "../../../client/identity";
+import { getRoom } from "../../../client/rooms-api";
 import type { RoomEntry } from "../../../shared/rooms";
 import { errorText, texts } from "../../../texts";
 import styles from "../../rooms.module.css";
 
 /**
- * The room a player is in. Joining again from the same browser is idempotent, so this page re-joins to
- * load the room. Live updates of the player list arrive with the WebSocket sync (issue #3).
+ * The room a player is in. It only reads the room: a browser that has not joined yet (e.g. opened a
+ * shared link) is sent to the home screen with the code filled in, to pick a nickname and join there.
+ * Live updates of the player list arrive with the WebSocket sync (issue #3).
  */
 export default function RoomPage() {
   const { code } = useParams<{ code: string }>();
@@ -20,16 +21,11 @@ export default function RoomPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const nickname = getSavedNickname();
-    if (!nickname) {
-      // Opened from a shared link without a nickname yet: pick one on the home screen first.
-      router.replace(`/?code=${encodeURIComponent(code)}`);
-      return;
-    }
     let cancelled = false;
-    void joinRoom(code, { nickname, browserId: getBrowserId() }).then((result) => {
+    void getRoom(code, getBrowserId()).then((result) => {
       if (cancelled) return;
       if (result.ok) setEntry(result.entry);
+      else if (result.code === "not_in_room") router.replace(`/?code=${encodeURIComponent(code)}`);
       else setError(errorText(result.code));
     });
     return () => {

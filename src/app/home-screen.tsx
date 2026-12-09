@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { getBrowserId, getSavedNickname, saveNickname } from "../client/identity";
 import { createRoom, joinRoom, type RoomResult } from "../client/rooms-api";
-import { MAX_NICKNAME_LENGTH } from "../shared/rooms";
+import { MAX_CODE_LENGTH, MAX_NICKNAME_LENGTH, MIN_CODE_LENGTH, type PlayerInput } from "../shared/rooms";
 import { errorText, texts } from "../texts";
 import styles from "./rooms.module.css";
 
@@ -31,7 +31,7 @@ export function HomeScreen() {
     }
   }, []);
 
-  async function enter(action: (input: { nickname: string; browserId: string }) => Promise<RoomResult>) {
+  async function enter(action: (input: PlayerInput) => Promise<RoomResult>) {
     setBusy(true);
     setError(null);
     const result = await action({ nickname, browserId: getBrowserId() });
@@ -87,8 +87,8 @@ export function HomeScreen() {
               className={styles.code}
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              minLength={4}
-              maxLength={5}
+              minLength={MIN_CODE_LENGTH}
+              maxLength={MAX_CODE_LENGTH}
               dir="ltr"
               autoComplete="off"
               autoFocus

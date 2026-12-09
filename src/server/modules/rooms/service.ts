@@ -1,9 +1,12 @@
 import { randomInt } from "node:crypto";
 import type pg from "pg";
 import type { Clock } from "../../clock";
+import { inTransaction } from "../../db/transaction";
 import { AppError } from "../../errors";
 import {
+  MAX_CODE_LENGTH,
   MAX_PLAYERS,
+  MIN_CODE_LENGTH,
   type PlayerInput,
   type PlayerView,
   type RoomEntry,
@@ -14,8 +17,11 @@ import {
 /** Upper-case Latin letters without I and O, which are easy to confuse with 1 and 0. */
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 
-/** Tries per code length before moving on: 4 letters first, then 5 when 4-letter codes are crowded. */
+/** Tries per code length before moving on: shortest codes first, longer ones when short codes are crowded. */
 const ATTEMPTS_PER_LENGTH = 10;
+
+/** A pool or a client inside a transaction. */
+type Queryable = pg.Pool | pg.PoolClient;
 
 interface RoomRow {
   id: string;
@@ -42,12 +48,7 @@ export async function joinRoom(db: pg.Pool, clock: Clock, code: string, input: P
   const normalizedCode = normalizeRoomCode(code);
   return inTransaction(db, async (client) => {
     // Locking the room row serialises joins to one room, so the cap and nickname checks hold.
-    const { rows: roomRows } = await client.query<RoomRow>(
-      "SELECT id, code, status FROM rooms WHERE code = $1 AND status <> 'closed' FOR UPDATE",
-      [normalizedCode],
-    );
-    const room = roomRows[0];
-    if (!room) throw await missingRoomError(client, normalizedCode);
+    const room = await findActiveRoom(client, normalizedCode, { lock: true });
 
     const { rows: existing } = await client.query<PlayerView & { browser_id: string }>(
       "SELECT id, nickname, browser_id FROM players WHERE room_id = $1",
@@ -68,8 +69,23 @@ export async function joinRoom(db: pg.Pool, clock: Clock, code: string, input: P
   });
 }
 
+/**
+ * The room with `code` as the browser `browserId` sees it, without joining. Throws `not_in_room` when
+ * that browser has no player in the room. Use it to send full state on (re)connect.
+ */
+export async function getRoomEntry(db: pg.Pool, code: string, browserId: string): Promise<RoomEntry> {
+  const room = await findActiveRoom(db, normalizeRoomCode(code), { lock: false });
+  const { rows } = await db.query<PlayerView>("SELECT id, nickname FROM players WHERE room_id = $1 AND browser_id = $2", [
+    room.id,
+    browserId,
+  ]);
+  const player = rows[0];
+  if (!player) throw new AppError(403, "not_in_room");
+  return { room: await roomView(db, room), player };
+}
+
 /** Codes are stored upper case; players may type them in any case and with stray spaces. */
-export function normalizeRoomCode(code: string): string {
+function normalizeRoomCode(code: string): string {
   return code.trim().toUpperCase();
 }
 
@@ -86,7 +102,7 @@ function randomCode(length: number): string {
 
 /** Inserts an open room under a code no other active (not closed) room holds. */
 async function insertRoomWithFreeCode(client: pg.PoolClient, now: Date): Promise<RoomRow> {
-  for (const length of [4, 5]) {
+  for (let length = MIN_CODE_LENGTH; length <= MAX_CODE_LENGTH; length++) {
     for (let attempt = 0; attempt < ATTEMPTS_PER_LENGTH; attempt++) {
       const { rows } = await client.query<RoomRow>(
         `INSERT INTO rooms (code, created_at, last_activity_at) VALUES ($1, $2, $2)
@@ -108,31 +124,22 @@ async function insertPlayer(client: pg.PoolClient, roomId: string, input: Player
   return rows[0]!;
 }
 
-/** No active room has this code: tell "closed" apart from "never existed". */
-async function missingRoomError(client: pg.PoolClient, code: string): Promise<AppError> {
-  const { rowCount } = await client.query("SELECT 1 FROM rooms WHERE code = $1 AND status = 'closed' LIMIT 1", [code]);
-  return rowCount ? new AppError(410, "room_closed") : new AppError(404, "room_not_found");
+/** The open or finished room with `code`; otherwise room_closed or room_not_found. `lock` takes a row lock (inside a transaction). */
+async function findActiveRoom(db: Queryable, code: string, options: { lock: boolean }): Promise<RoomRow> {
+  const { rows } = await db.query<RoomRow>(
+    `SELECT id, code, status FROM rooms WHERE code = $1 AND status <> 'closed'${options.lock ? " FOR UPDATE" : ""}`,
+    [code],
+  );
+  if (rows[0]) return rows[0];
+  // Tell "closed" apart from "never existed".
+  const { rowCount } = await db.query("SELECT 1 FROM rooms WHERE code = $1 AND status = 'closed' LIMIT 1", [code]);
+  throw rowCount ? new AppError(410, "room_closed") : new AppError(404, "room_not_found");
 }
 
-async function roomView(client: pg.PoolClient, room: RoomRow): Promise<RoomView> {
-  const { rows } = await client.query<PlayerView>(
+async function roomView(db: Queryable, room: RoomRow): Promise<RoomView> {
+  const { rows } = await db.query<PlayerView>(
     "SELECT id, nickname FROM players WHERE room_id = $1 ORDER BY join_order",
     [room.id],
   );
   return { code: room.code, status: room.status, players: rows };
-}
-
-async function inTransaction<T>(db: pg.Pool, fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN");
-    const result = await fn(client);
-    await client.query("COMMIT");
-    return result;
-  } catch (err) {
-    await client.query("ROLLBACK");
-    throw err;
-  } finally {
-    client.release();
-  }
 }

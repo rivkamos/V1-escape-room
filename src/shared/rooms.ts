@@ -1,10 +1,15 @@
 /**
- * Wire types of the rooms API (`POST /api/rooms`, `POST /api/rooms/:code/join`), shared by server and browser.
+ * Wire types of the rooms API, shared by server and browser:
+ * `POST /api/rooms`, `POST /api/rooms/:code/join`, `GET /api/rooms/:code?browserId=`.
  * Keep this file free of Node/browser-only imports.
  */
 
 /** Most players a room holds. */
 export const MAX_PLAYERS = 8;
+
+/** Room codes are this many upper-case letters, inclusive. */
+export const MIN_CODE_LENGTH = 4;
+export const MAX_CODE_LENGTH = 5;
 
 /** Longest nickname, in characters (code points). */
 export const MAX_NICKNAME_LENGTH = 20;
@@ -33,7 +38,7 @@ export interface PlayerInput {
   browserId: string;
 }
 
-/** Response of both create (201) and join (200): the room, and which of its players the caller is. */
+/** Response of create (201), join (200) and get (200): the room, and which of its players the caller is. */
 export interface RoomEntry {
   room: RoomView;
   player: PlayerView;

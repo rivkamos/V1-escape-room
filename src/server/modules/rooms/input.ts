@@ -20,8 +20,13 @@ export function parsePlayerInput(body: unknown): PlayerInput {
   const length = [...normalized].length;
   if (length < 1 || length > MAX_NICKNAME_LENGTH) throw new AppError(400, "invalid_nickname");
 
+  return { nickname: normalized, browserId: parseBrowserId(browserId) };
+}
+
+/** Validates a browser id from a body or query string. */
+export function parseBrowserId(browserId: unknown): string {
   if (typeof browserId !== "string" || !BROWSER_ID_PATTERN.test(browserId)) {
     throw new AppError(400, "invalid_browser_id");
   }
-  return { nickname: normalized, browserId };
+  return browserId;
 }

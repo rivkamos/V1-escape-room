@@ -27,7 +27,7 @@ Not deployed yet; these steps are untested.
 4. Verify:
    - `https://<service>.onrender.com/` shows the Hebrew RTL home page, with "מחובר" at the bottom
      (the page opened `/ws` and got an `echo` reply).
-   - `https://<service>.onrender.com/api/health` returns `{"status":"ok","schemaVersion":"0001_initial",...}`,
+   - `https://<service>.onrender.com/api/health` returns `{"status":"ok","schemaVersion":"0002_players_join_order",...}`,
      which proves the database is reachable and migrated.
 
 Keep the service on a single instance: WebSocket connections are held in memory.
