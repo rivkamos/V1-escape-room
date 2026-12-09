@@ -19,14 +19,24 @@ const SECRETS = {
   sources: "מקור-סודי",
 };
 
-/** Every frame the socket receives until (and including) the next `error`, which the caller provokes. */
-async function drain(ws: TestSocket): Promise<Record<string, unknown>[]> {
+/** Wraps a socket so that every frame it hands out is also kept in `log`. */
+function recording(ws: TestSocket, log: unknown[]): TestSocket {
+  return {
+    ...ws,
+    async next<T>(type?: string, timeoutMs?: number) {
+      const frame = await ws.next<T>(type, timeoutMs);
+      log.push(frame);
+      return frame;
+    },
+  };
+}
+
+/** Takes every frame still waiting on the socket: provokes an `error` and reads up to it. */
+async function drain(ws: TestSocket): Promise<void> {
   ws.send({ type: "no_such_type" });
-  const frames: Record<string, unknown>[] = [];
   for (;;) {
     const frame = await ws.next();
-    frames.push(frame);
-    if (frame.type === "error" && frame.requestType === "no_such_type") return frames;
+    if (frame.type === "error" && frame.requestType === "no_such_type") return;
   }
 }
 
@@ -50,12 +60,12 @@ it("never sends a correct answer (or hints, explanation, sources) to players, ov
   const { room } = await http("/api/rooms", { nickname: "שרה", browserId: "browser-sarah" });
   await http(`/api/rooms/${room.code}/join`, { nickname: "רבקה", browserId: "browser-rivka" });
   await http(`/api/rooms/${room.code}?browserId=browser-rivka`);
-  const sarah = await server.connectWs();
-  const rivka = await server.connectWs();
+  const sarah = recording(await server.connectWs(), received);
+  const rivka = recording(await server.connectWs(), received);
   sarah.send({ type: "room_join", code: room.code, browserId: "browser-sarah" });
   rivka.send({ type: "room_join", code: room.code, browserId: "browser-rivka" });
   expect(await sarah.next("puzzle_current")).toMatchObject({ puzzle: { id: puzzleId } });
-  await rivka.next("puzzle_current");
+  expect(await rivka.next("puzzle_current")).toMatchObject({ puzzle: { id: puzzleId } });
 
   sarah.send({ type: "puzzle_answer", puzzleId, answer: "לא נכון" });
   expect(await sarah.next("puzzle_answer_result")).toMatchObject({ correct: false });
@@ -63,10 +73,12 @@ it("never sends a correct answer (or hints, explanation, sources) to players, ov
   expect(await rivka.next("puzzle_answer_result")).toMatchObject({ correct: true });
   // Rejoining sends the full state again.
   sarah.send({ type: "room_join", code: room.code, browserId: "browser-sarah" });
-  received.push(...(await drain(sarah)), ...(await drain(rivka)));
+  await drain(sarah);
+  await drain(rivka);
 
-  // Not even the answer Rivka typed herself is echoed back.
+  // Every HTTP body and every WebSocket frame either player got. Not even the answer Rivka typed is echoed.
   const everything = JSON.stringify(received);
+  expect(everything).toContain(puzzleId);
   for (const secret of [...SECRETS.answers, ...SECRETS.hints, SECRETS.explanation, SECRETS.sources, "טיוטה-סודית"]) {
     expect(everything).not.toContain(secret);
   }

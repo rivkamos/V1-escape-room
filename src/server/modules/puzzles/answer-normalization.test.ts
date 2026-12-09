@@ -86,9 +86,27 @@ describe("answer normalisation", () => {
   });
 
   it("accepts ktiv haser when the accepted answer is written male", async () => {
-    const { verdicts } = await puzzleAccepting("ירושלים", "דויד");
+    const { verdicts } = await puzzleAccepting("ירושלים");
 
-    expect(await verdicts("ירושלם", "ירשלים", "דוד", "דויד")).toEqual([true, true, true, true]);
+    expect(await verdicts("ירושלם", "ירשלים")).toEqual([true, true]);
+  });
+
+  it("does not drop vav and yod from short words, where they tell words apart", async () => {
+    const { verdicts } = await puzzleAccepting("בית", "יום", "שור", "עיר", "מי");
+
+    expect(await verdicts("בת", "ים", "שר", "ער", "מ")).toEqual([false, false, false, false, false]);
+  });
+
+  it("accepts a short word's other spelling when the puzzle lists it", async () => {
+    const { verdicts } = await puzzleAccepting("דוד", "דויד");
+
+    expect(await verdicts("דוד", "דויד", "דד")).toEqual([true, true, false]);
+  });
+
+  it("applies ktiv male/haser word by word, so a second word keeps its first letter", async () => {
+    const { verdicts } = await puzzleAccepting("בית יעקב");
+
+    expect(await verdicts("בת עקב", "בית יעקוב", "ביתיעקב")).toEqual([false, true, true]);
   });
 
   it("accepts doubled vav and yod of ktiv male", async () => {

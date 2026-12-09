@@ -1,3 +1,4 @@
+import type { PuzzleType } from "../../src/shared/puzzles";
 import type { TestServer } from "./test-server";
 
 /**
@@ -11,7 +12,7 @@ import type { TestServer } from "./test-server";
 export interface PuzzleFixture {
   zone?: number;
   order?: number;
-  type?: "text" | "choice" | "order" | "image_click" | "interactive";
+  type?: PuzzleType;
   title?: string;
   prompt?: string;
   content?: Record<string, unknown>;
