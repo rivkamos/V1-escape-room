@@ -4,6 +4,7 @@ import WebSocket from "ws";
 import { createApp } from "../../src/server/app";
 import { FakeClock } from "../../src/server/clock";
 import type { Config } from "../../src/server/config";
+import { WS_PATH } from "../../src/shared/protocol";
 
 export interface TestServer {
   baseUrl: string;
@@ -42,11 +43,12 @@ export async function startTestServer(options: { clock?: FakeClock; config?: Par
   const app = createApp({ db, clock, config });
   const { port } = await app.listen(0, "127.0.0.1");
   const baseUrl = `http://127.0.0.1:${port}`;
+  const wsUrl = `ws://127.0.0.1:${port}${WS_PATH}`;
   const sockets = new Set<TestSocket>();
 
   return {
     baseUrl,
-    wsUrl: `ws://127.0.0.1:${port}/ws`,
+    wsUrl,
     clock,
     db,
     request(path, init = {}) {
@@ -59,7 +61,7 @@ export async function startTestServer(options: { clock?: FakeClock; config?: Par
       return fetch(baseUrl + path, { method: init.method ?? (body ? "POST" : "GET"), headers, body });
     },
     async connectWs() {
-      const socket = await openSocket(`ws://127.0.0.1:${port}/ws`);
+      const socket = await openSocket(wsUrl);
       sockets.add(socket);
       return socket;
     },
@@ -72,7 +74,7 @@ export async function startTestServer(options: { clock?: FakeClock; config?: Par
 }
 
 /** Empties every application table (everything except schema_migrations). */
-export async function resetDatabase(db: pg.Pool): Promise<void> {
+async function resetDatabase(db: pg.Pool): Promise<void> {
   const { rows } = await db.query<{ tablename: string }>(
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations'",
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FakeClock } from "./clock";
+import { FakeClock } from "../../src/server/clock";
 
 // FakeClock is test infrastructure every later feature (timer, auto-hints, 24h room closing) relies on.
 describe("FakeClock", () => {

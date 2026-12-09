@@ -4,6 +4,7 @@ import EmbeddedPostgres from "embedded-postgres";
 import pg from "pg";
 import type { TestProject } from "vitest/node";
 import { runMigrations } from "../../src/server/db/migrate";
+import { loadDotEnv } from "../../src/server/env";
 
 declare module "vitest" {
   export interface ProvidedContext {
@@ -16,11 +17,12 @@ const TEST_DB_NAME = "escape_room_test";
 /**
  * Starts a real Postgres for the test run and migrates it.
  *
- * - If DATABASE_URL_TEST is set, that database is used as-is (it must already exist).
+ * - If DATABASE_URL_TEST is set (environment or .env), that database is used as-is (it must already exist).
  * - Otherwise real Postgres binaries are started via `embedded-postgres`, with the data
  *   directory in `.pg-test-data/` (port PG_TEST_PORT, default 54329).
  */
 export default async function setup(project: TestProject) {
+  loadDotEnv();
   let embedded: EmbeddedPostgres | undefined;
   let databaseUrl = process.env.DATABASE_URL_TEST;
 

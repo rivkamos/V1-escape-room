@@ -40,7 +40,7 @@ CREATE INDEX puzzles_status_order_idx ON puzzles (status, sort_order);
 
 CREATE TABLE rooms (
   id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  code                 text NOT NULL,
+  code                 text NOT NULL CHECK (char_length(code) BETWEEN 4 AND 5),
   status               text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'finished', 'closed')),
   current_puzzle_index integer NOT NULL DEFAULT 0,
   created_at           timestamptz NOT NULL,
@@ -49,7 +49,7 @@ CREATE TABLE rooms (
   finished_at          timestamptz,
   last_activity_at     timestamptz NOT NULL
 );
--- A code is unique among rooms that are not closed; closed rooms free their code.
+-- A code is unique among rooms that are not closed (open or finished); closing a room frees its code.
 CREATE UNIQUE INDEX rooms_active_code_idx ON rooms (code) WHERE status <> 'closed';
 
 CREATE TABLE players (

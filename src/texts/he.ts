@@ -28,7 +28,8 @@ export const he = {
     invalid_message: "ההודעה אינה תקינה.",
     unknown_message_type: "סוג הודעה לא מוכר.",
     internal_error: "אירעה שגיאה. נסו שוב.",
-  } as Record<string, string>,
+    bad_request: "הבקשה אינה תקינה.",
+  },
 } as const;
 
 export type Texts = typeof he;

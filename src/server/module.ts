@@ -2,6 +2,7 @@ import type { IncomingHttpHeaders } from "node:http";
 import type pg from "pg";
 import type { Clock } from "./clock";
 import type { Config } from "./config";
+import type { WsMessage } from "../shared/protocol";
 import type { Connection, Hub } from "./ws/hub";
 
 /** Everything a module may depend on. Created once per server; tests build it with a FakeClock. */
@@ -37,11 +38,7 @@ export interface Route {
   handler(req: ApiRequest): Promise<ApiResponse> | ApiResponse;
 }
 
-/** Every WebSocket frame, in both directions, is JSON with a string `type`. */
-export interface WsMessage {
-  type: string;
-  [key: string]: unknown;
-}
+export type { WsMessage } from "../shared/protocol";
 
 export type WsHandler = (conn: Connection, message: WsMessage) => Promise<void> | void;
 

@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { AppError } from "../errors";
+import { AppError, errorToClient } from "../errors";
 import type { Route } from "../module";
 
 const MAX_BODY_BYTES = 1_000_000;
@@ -48,12 +48,8 @@ export function createApiHandler(routes: Route[]) {
       });
       sendJson(res, result.status ?? 200, result.body);
     } catch (err) {
-      if (err instanceof AppError) {
-        sendJson(res, err.status, { error: { code: err.code } });
-      } else {
-        console.error("API handler failed", err);
-        sendJson(res, 500, { error: { code: "internal_error" } });
-      }
+      const { status, code } = errorToClient(err, `API ${req.method} ${url.pathname}`);
+      sendJson(res, status, { error: { code } });
     }
   };
 }
@@ -65,7 +61,11 @@ function findRoute(routes: CompiledRoute[], method: string, pathname: string) {
     if (!m) continue;
     const params: Record<string, string> = {};
     c.keys.forEach((key, i) => {
-      params[key] = decodeURIComponent(m[i + 1]!);
+      try {
+        params[key] = decodeURIComponent(m[i + 1]!);
+      } catch {
+        throw new AppError(400, "bad_request");
+      }
     });
     return { route: c.route, params };
   }

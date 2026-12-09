@@ -24,12 +24,13 @@ migrations/NNNN_name.sql   forward-only SQL migrations
 scripts/migrate.ts         migration CLI
 src/app/                   Next.js App Router pages (client UI)
 src/client/                browser-side helpers (socket.ts: open /ws)
+src/shared/protocol.ts     wire types shared by server and browser (WsMessage, WS_PATH)
 src/texts/                 ALL user-facing strings (he.ts)
 src/server/
   app.ts                   createApp({ db, clock, config, next? }): HTTP + WS server
   module.ts                AppContext, Route, WsHandler, ServerModule types
   clock.ts                 Clock interface, systemClock, FakeClock
-  errors.ts                AppError(status, code)
+  errors.ts                AppError(status, code: ErrorCode)
   config.ts                env → Config (DATABASE_URL, ADMIN_PASSWORD, PORT, NODE_ENV)
   db/                      pool + migrator
   http/router.ts           /api router (JSON in/out, :params)
@@ -54,13 +55,13 @@ export const roomsModule: ModuleFactory = ({ db, clock, hub, config }) => ({
 
 - All the module stubs are already registered in `modules/index.ts`. Fill in your own folder and do not edit other modules' folders. If you need something from another module, import its exported functions. Do not copy them.
 - Split a module's internals as you like (e.g. `service.ts`, `repo.ts`, `types.ts`), but keep them inside the folder.
-- Responsibilities: `rooms` = room lifecycle + game engine (codes, players, progression, game clock, 24h close); `puzzles` = puzzle content, client-safe views, answer normalisation/checking; `hints` = manual + automatic hints; `chat` = messages + word filter; `admin` = password-protected content editing; `stats` = average times / hint rates.
+- Responsibilities: `rooms` = room lifecycle + game engine (codes, players, progression, game clock, 24h close); `puzzles` = puzzle content, client-safe views, answer checking; answer normalisation is its own pure module at `src/server/answers/` (no routes; create it in the issue that needs it); `hints` = manual + automatic hints; `chat` = messages + word filter; `admin` = password-protected content editing; `stats` = average times / hint rates.
 - Route paths and WS message types must be unique across modules (startup throws on duplicates). Use snake_case WS types prefixed with your module (e.g. `chat_send`, `hint_request`, `room_join`).
 
 ## Conventions (must follow)
 
-- **Time**: never use `Date.now()`, `new Date()` or global `setTimeout` in server code. Use `ctx.clock.now()` / `ctx.clock.setTimeout()`. Write timestamps from the clock. DB time columns have no `DEFAULT now()`.
-- **Errors**: `throw new AppError(404, "room_not_found")`. HTTP sends `{ error: { code } }`. WS sends `{ type: "error", code, requestType }`. Add every new code to `texts.errors` in `src/texts/he.ts`. The server never sends Hebrew text.
+- **Time**: never use `Date.now()`, `new Date()` or global `setTimeout` in server code. Use `ctx.clock.now()` / `ctx.clock.setTimeout()`. Write timestamps from the clock. Domain time columns have no `DEFAULT now()` (only the migrator's own `schema_migrations.applied_at` does).
+- **Errors**: `throw new AppError(404, "room_not_found")`. HTTP sends `{ error: { code } }`. WS sends `{ type: "error", code, requestType }` (`requestType` is omitted when the frame could not be parsed). `code` is typed as `ErrorCode` = keys of `texts.errors` in `src/texts/he.ts`, so add the key there first. The server never sends Hebrew text.
 - **UI text**: every user-facing string lives in `src/texts/he.ts`, grouped under your module/screen key. Import `texts` from `src/texts`.
 - **Secrets**: never send `puzzles.accepted_answers` (or hint text that has not been unlocked) to the client. Answers are checked on the server only.
 - **Privacy**: store only nickname and browser id. Store no names, emails, IPs or user agents.
@@ -72,7 +73,7 @@ export const roomsModule: ModuleFactory = ({ db, clock, hub, config }) => ({
 
 ## Testing
 
-Tests go through the public seam only: HTTP `/api/*` and the `/ws` WebSocket. They run against a real Postgres with a fake clock. Do not unit-test internals or mock the database. Put tests next to the module: `src/server/modules/<module>/<topic>.test.ts`.
+Tests go through the public seam only: HTTP `/api/*` and the `/ws` WebSocket. They run against a real Postgres with a fake clock. Do not unit-test internals or mock the database. Put tests next to the module: `src/server/modules/<module>/<topic>.test.ts`. Tests of shared server plumbing (router, WS dispatch) sit next to it (`src/server/http/`), still going through HTTP/WS. The only non-seam test is `test/support/fake-clock.test.ts`, which tests the test infrastructure itself.
 
 - `npm test` starts an embedded Postgres (real binaries via `embedded-postgres`, data in `.pg-test-data/`), creates `escape_room_test`, runs all migrations, and stops it at the end. Set `DATABASE_URL_TEST` to use your own Postgres instead. It gets truncated.
 - Test files run one at a time (shared DB). `startTestServer()` truncates every table, so each test starts empty.

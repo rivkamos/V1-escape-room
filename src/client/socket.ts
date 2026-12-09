@@ -1,15 +1,13 @@
 "use client";
 
-/** Messages exchanged over `/ws`: JSON with a string `type` (mirrors `WsMessage` on the server). */
-export interface WsMessage {
-  type: string;
-  [key: string]: unknown;
-}
+import { WS_PATH, type WsMessage } from "../shared/protocol";
+
+export type { WsMessage };
 
 /** URL of the game WebSocket on the same host/port that served the page. */
 export function socketUrl(): string {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${window.location.host}/ws`;
+  return `${protocol}//${window.location.host}${WS_PATH}`;
 }
 
 /** Opens the game socket. Callers own reconnecting; the server sends full state on (re)connect. */
