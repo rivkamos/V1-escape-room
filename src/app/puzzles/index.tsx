@@ -3,6 +3,7 @@ import type { PuzzleType, PuzzleView } from "../../shared/puzzles";
 import { texts } from "../../texts";
 import styles from "./puzzles.module.css";
 import { TextPuzzle } from "./text-puzzle";
+import { SafePuzzle } from "./safe-puzzle";
 import type { PuzzleProps } from "./types";
 
 export type { PuzzleProps } from "./types";
@@ -18,6 +19,7 @@ type PuzzleComponents = {
 
 const components: PuzzleComponents = {
   text: TextPuzzle,
+  interactive: SafePuzzle,
 };
 
 const byType = components as Partial<Record<PuzzleType, ComponentType<PuzzleProps>>>;
