@@ -1,0 +1,120 @@
+/*
+ * Hint panel (issue #7): three levels under the puzzle. Secondary actions only (outlined buttons):
+ * the puzzle's check button stays the screen's one primary action. Theme variables only.
+ */
+
+.hints {
+  text-align: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.375rem;
+}
+
+.intro,
+.note {
+  margin: 0;
+  font-size: var(--font-size-label);
+  color: var(--color-muted);
+}
+
+.note:global(.error-text) {
+  color: var(--color-error-text);
+}
+
+.levels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1-5);
+}
+
+.level {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  padding-block: var(--space-1-5);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-small);
+  border: 1px solid var(--color-border);
+  border-inline-start: 3px solid var(--color-border);
+  transition: border-color var(--motion) var(--ease);
+}
+
+/* An opened hint: parchment text on a raised surface, a gold edge (state is also shown by ✓ and text). */
+.open {
+  background: var(--color-surface-raised);
+  border-inline-start-color: var(--color-accent);
+}
+
+.levelLabel {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-body);
+  font-size: var(--font-size-label);
+  font-weight: 700;
+  color: var(--color-accent-strong);
+}
+
+.marker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  font-size: var(--font-size-small);
+}
+
+.text {
+  margin: 0;
+  font-size: var(--font-size-base);
+  white-space: pre-wrap;
+}
+
+.by,
+.locked {
+  margin: 0;
+  font-size: var(--font-size-small);
+  color: var(--color-muted);
+}
+
+.locked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.openButton {
+  font-size: var(--font-size-label);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1-5);
+  border-radius: var(--radius-small);
+  border: 1px solid var(--color-warning);
+  background: var(--color-surface-sunken);
+}
+
+.question {
+  margin: 0;
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

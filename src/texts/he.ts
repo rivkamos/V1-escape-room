@@ -168,6 +168,8 @@ export const he = {
     invalid_puzzle_content: "נתוני הסוג אינם תקינים: צריך אובייקט JSON, למשל {}.",
     invalid_accepted_answers: "התשובות המותרות אינן תקינות: צריך לפחות תשובה אחת שאפשר להקליד.",
     puzzle_hints_missing: "אי אפשר לאשר חידה בלי שלושת הרמזים: קטן, גדול ופתרון מלא.",
+    // hints
+    hint_locked: "הרמזים נפתחים לפי הסדר: קודם הרמז הקטן, אחר כך הגדול, ורק בסוף הפתרון המלא.",
   },
   /** Admin screen (/admin): a plain tool for the product owner. */
   admin: {
@@ -261,6 +263,23 @@ export const he = {
       added === 0
         ? `כל ${alreadyLoaded} הצעות הטיוטה כבר נמצאות ברשימה. לא נוסף דבר.`
         : `נוספו ${added} הצעות טיוטה${alreadyLoaded > 0 ? ` (${alreadyLoaded} כבר היו ברשימה)` : ""}. בדקו כל אחת ואשרו אותה.`,
+  },
+  /** Hint panel (issue #7): three levels, opened for the whole room. Index 0 = level 1. */
+  hints: {
+    heading: "רמזים",
+    intro: "תקועים? אפשר לפתוח רמז. כל רמז שנפתח מוצג לכל מי שבחדר.",
+    levels: ["רמז קטן", "רמז גדול", "פתרון מלא"],
+    open: ["פתיחת רמז קטן", "פתיחת רמז גדול", "הצגת הפתרון המלא"],
+    locked: ["", "ייפתח אחרי הרמז הקטן", "ייפתח אחרי הרמז הגדול"],
+    opening: "פותחים...",
+    openedBy: "נפתח על ידי",
+    openedAuto: "נפתח אוטומטית",
+    confirmQuestion: "להציג את הפתרון המלא לכל החדר? הוא יופיע אצל כולם.",
+    confirm: "כן, להציג את הפתרון",
+    cancel: "ביטול",
+    announce: (level: string, nickname: string | null) =>
+      nickname === null ? `${level} נפתח אוטומטית` : `${level} נפתח על ידי ${nickname}`,
+    offline: "אפשר לפתוח רמז כשהחיבור יחזור.",
   },
 } as const;
 
