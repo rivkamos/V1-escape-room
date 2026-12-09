@@ -51,3 +51,9 @@ export type RoomStateFrame = { type: "room_state"; room: RoomView; player: Playe
 
 /** WebSocket `room_updated`: pushed to everyone in the room whenever its `RoomView` changes. */
 export type RoomUpdatedFrame = { type: "room_updated"; room: RoomView };
+
+/**
+ * WebSocket `room_closed`: pushed to everyone in a room when it closes after 24 hours without
+ * activity. The connections are out of the room from then on; `room_join` answers `room_closed`.
+ */
+export type RoomClosedFrame = { type: "room_closed" };

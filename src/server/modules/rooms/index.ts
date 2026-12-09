@@ -2,6 +2,7 @@ import type { ModuleFactory } from "../../module";
 import type { Connection } from "../../ws/hub";
 import type { RoomStateFrame, RoomUpdatedFrame, RoomView } from "../../../shared/rooms";
 import { enterRoom, exitRoom, isOnline, publishToRoom, roomMember } from "./channels";
+import { startClosingSweeps } from "./closing";
 import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
@@ -19,11 +20,15 @@ export { touchRoom } from "./service";
  * WebSocket (after joining over HTTP):
  * - `room_join` `{ code, browserId }` → `room_state` (full state) to this connection; `room_updated` to the rest of the room
  * - when a player's last connection closes → `room_updated` to the room (the player is now offline)
+ * - 24 hours after the last activity (see ./closing.ts) → `room_closed` to the room, whose connections leave it
+ *
+ * Errors: joining, getting or `room_join` of a closed room → 410 / error `room_closed`.
  *
  * Wire types: src/shared/rooms.ts. Server push for other modules: ./channels.ts.
  */
 export const roomsModule: ModuleFactory = (ctx) => {
   const { db, hub } = ctx;
+  let sweeps: { stop(): void } | undefined;
 
   /** Tells everyone in the room (but `except`) the room's current view. */
   async function publishRoomUpdated(roomId: string, options: { except?: Connection } = {}): Promise<RoomView> {
@@ -80,6 +85,12 @@ export const roomsModule: ModuleFactory = (ctx) => {
         conn.send(frame);
         await ctx.roomJoined(conn, member);
       },
+    },
+    async start() {
+      sweeps = await startClosingSweeps(ctx);
+    },
+    stop() {
+      sweeps?.stop();
     },
     async onDisconnect(conn) {
       await leaveRoom(conn);

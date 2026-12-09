@@ -59,3 +59,9 @@ export function exitRoom(hub: Hub, conn: Connection): RoomMember | undefined {
   hub.leave(conn, playerChannel(member.playerId));
   return member;
 }
+
+/** Sends `message` to everyone in the room, then takes all their connections out of it. Rooms module only. */
+export function emptyRoom(hub: Hub, roomId: string, message: WsMessage): void {
+  publishToRoom(hub, roomId, message);
+  for (const conn of hub.members(roomChannel(roomId))) exitRoom(hub, conn);
+}

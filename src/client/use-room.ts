@@ -48,6 +48,10 @@ export function useRoom(code: string, onMessage?: (message: WsMessage) => void) 
         } else if (message.type === "room_updated") {
           const { room } = message as RoomUpdatedFrame;
           setConnection((c) => (c.kind === "ready" ? { ...c, entry: { ...c.entry, room } } : c));
+        } else if (message.type === "room_closed") {
+          // Closed after 24 hours without activity: for good, like the room_join error of the same name.
+          live.close();
+          setConnection({ kind: "error", code: "room_closed" });
         } else if (message.type === "error" && message.requestType === "room_join") {
           const code = String(message.code);
           if (!PERMANENT_ERRORS.has(code)) {
