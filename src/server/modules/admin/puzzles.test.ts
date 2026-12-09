@@ -323,20 +323,55 @@ describe("validation on save", () => {
     }
   });
 
-  // Only while a type has no server definition yet (choice and order are being built).
-  it("accepts a puzzle of a type still being built, as JSON, and says it cannot be played yet", async () => {
-    const choice = {
-      ...TRIBES,
-      type: "choice",
-      content: { options: [{ id: "a", text: "מנשה" }] },
-      acceptedAnswers: { option: "a" },
-    };
-    const puzzle = await create(choice);
+  it("accepts a choice puzzle whose answers are among its options, and refuses anything else", async () => {
+    const content = { options: ["ראובן", "מנשה", "יהודה"] };
+    const choice = { ...TRIBES, type: "choice", content, acceptedAnswers: ["מנשה"] };
+    expect(await create(choice)).toMatchObject({ ...choice, status: "draft", playable: true });
+    expect((await save({ type: "choice", content: { options: [1948, "1967"] }, acceptedAnswers: [1948] })).status).toBe(
+      201,
+    );
 
-    expect(puzzle).toMatchObject({ ...choice, status: "draft", playable: false });
-    expect((await save({ type: "choice", content: [] })).code).toBe("invalid_puzzle_content");
-    expect((await save({ type: "choice", acceptedAnswers: null })).code).toBe("invalid_accepted_answers");
-    expect((await save({ type: "choice", acceptedAnswers: [] })).code).toBe("invalid_accepted_answers");
+    for (const acceptedAnswers of [[], ["אפרים"], "מנשה", [null], ["  "]]) {
+      expect({ acceptedAnswers, ...(await save({ type: "choice", content, acceptedAnswers })) }).toEqual({
+        acceptedAnswers,
+        status: 400,
+        code: "invalid_accepted_answers",
+      });
+    }
+    for (const bad of [{}, { options: [] }, { options: ["מנשה", { text: "x" }] }, { options: ["מנשה", "מנשה "] }]) {
+      expect({ bad, ...(await save({ type: "choice", content: bad, acceptedAnswers: ["מנשה"] })) }).toEqual({
+        bad,
+        status: 400,
+        code: "invalid_puzzle_content",
+      });
+    }
+  });
+
+  it("accepts an order puzzle whose answer is its items in some order, and refuses anything else", async () => {
+    const content = { items: ["בבל", "ספרד", "פולין"] };
+    const order = { ...TRIBES, type: "order", content, acceptedAnswers: ["בבל", "ספרד", "פולין"] };
+    expect(await create(order)).toMatchObject({ ...order, status: "draft", playable: true });
+
+    for (const acceptedAnswers of [
+      [],
+      ["בבל", "ספרד"],
+      ["בבל", "ספרד", "פולין", "בבל"],
+      ["בבל", "ספרד", "רומא"],
+      "בבל",
+    ]) {
+      expect({ acceptedAnswers, ...(await save({ type: "order", content, acceptedAnswers })) }).toEqual({
+        acceptedAnswers,
+        status: 400,
+        code: "invalid_accepted_answers",
+      });
+    }
+    for (const bad of [{}, { items: ["בבל"] }, { items: ["בבל", "בבל"] }, { items: ["בבל", null] }]) {
+      expect({ bad, ...(await save({ type: "order", content: bad, acceptedAnswers: ["בבל", "בבל"] })) }).toEqual({
+        bad,
+        status: 400,
+        code: "invalid_puzzle_content",
+      });
+    }
   });
 });
 

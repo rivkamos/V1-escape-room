@@ -25,6 +25,15 @@ const SERVER_ERROR_FIELD: Record<string, DraftField> = {
   puzzle_hints_missing: "hintSmall",
 };
 
+/** Label and hint of the line editor (`answersText`) per type. */
+const LINE_FIELDS: Record<PuzzleType, { label: string; hint: string }> = {
+  text: { label: texts.admin.fields.answersText, hint: texts.admin.fields.answersTextHint },
+  interactive: { label: texts.admin.fields.answersCodes, hint: texts.admin.fields.answersCodesHint },
+  choice: { label: texts.admin.fields.answersChoice, hint: texts.admin.fields.answersChoiceHint },
+  order: { label: texts.admin.fields.answersOrder, hint: texts.admin.fields.answersOrderHint },
+  image_click: { label: texts.admin.fields.answersJson, hint: texts.admin.fields.answersJsonHint },
+};
+
 /** Field order on the page: the first field with an error gets the focus. */
 const FIELD_ORDER: DraftField[] = [
   "zone",
@@ -32,6 +41,7 @@ const FIELD_ORDER: DraftField[] = [
   "type",
   "title",
   "prompt",
+  "optionsText",
   "answersText",
   "contentJson",
   "answersJson",
@@ -98,6 +108,8 @@ export function PuzzleEditor({
     if (onAuthError(code, { puzzle, draft })) return;
     let field = SERVER_ERROR_FIELD[code];
     if (field === "answersText" && !ownEditor) field = "answersJson";
+    // Line-edited types build their type data from the lines: point at the lines.
+    if (field === "contentJson" && ownEditor) field = draft.type === "choice" ? "optionsText" : "answersText";
     if (field) showErrors({ [field]: errorText(code) });
     else setFormError(errorText(code));
   }
@@ -228,21 +240,14 @@ export function PuzzleEditor({
       {field("title", t.fields.title, text("title"))}
       {field("prompt", t.fields.prompt, text("prompt", { rows: 4 }))}
 
+      {draft.type === "choice" &&
+        field("optionsText", t.fields.options, text("optionsText", { rows: 4, hint: true }), t.fields.optionsHint)}
       {ownEditor ? (
-        draft.type === "interactive" ? (
-          field(
-            "answersText",
-            t.fields.answersCodes,
-            text("answersText", { rows: 3, hint: true, ltr: true }),
-            t.fields.answersCodesHint,
-          )
-        ) : (
-          field(
-            "answersText",
-            t.fields.answersText,
-            text("answersText", { rows: 4, hint: true }),
-            t.fields.answersTextHint,
-          )
+        field(
+          "answersText",
+          LINE_FIELDS[draft.type].label,
+          text("answersText", { rows: 4, hint: true, ltr: draft.type === "interactive" }),
+          LINE_FIELDS[draft.type].hint,
         )
       ) : (
         <>

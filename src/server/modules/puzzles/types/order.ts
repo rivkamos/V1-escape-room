@@ -1,7 +1,7 @@
 import type { PuzzleTypeDefinition } from ".";
 import { AppError } from "../../../errors";
 import { basePublicView, type Puzzle } from "../puzzle";
-import { strings } from "./strings";
+import { strictStrings, strings } from "./strings";
 
 /**
  * Ordering (drag to the right order): chronology or matching.
@@ -22,6 +22,13 @@ export const orderPuzzle: PuzzleTypeDefinition = {
     if (!Array.isArray(answer) || !isPermutationOf(answer, items(puzzle))) throw new AppError(400, "bad_request");
     const correct = strings(puzzle.acceptedAnswers);
     return answer.length === correct.length && answer.every((item, i) => item === correct[i]);
+  },
+  validate({ content, acceptedAnswers }) {
+    // Admin screen: at least two different items, and the accepted order holds exactly those items.
+    const shown = strictStrings(content.items);
+    if (!shown || new Set(shown).size < 2) throw new AppError(400, "invalid_puzzle_content");
+    const correct = strictStrings(acceptedAnswers);
+    if (!correct || !isPermutationOf(correct, shown)) throw new AppError(400, "invalid_accepted_answers");
   },
 };
 
