@@ -1,0 +1,83 @@
+/* The game header (S05, 80px) with the shared clock in its centre, and the start panel (S03). */
+
+/* Spans both columns of the room grid and stays visible while scrolling. */
+.header {
+  grid-column: 1 / -1;
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  block-size: 80px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--space-3);
+  background: var(--color-surface);
+  border-block-end: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.timer {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-1-5);
+  flex-wrap: nowrap;
+}
+
+.label {
+  font-size: var(--font-size-label);
+  color: var(--color-muted);
+}
+
+.digits {
+  font-size: var(--font-size-timer);
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-fg);
+  transition: color var(--motion);
+}
+
+.note {
+  font-size: var(--font-size-label);
+  font-weight: 500;
+  color: var(--color-fg);
+}
+
+/* Under 5 minutes: amber emphasis; the words next to it say so too (never colour alone). */
+.timer[data-phase="warning"] .digits,
+.timer[data-phase="last_minute"] .digits,
+.timer[data-phase="last_minute"] .note,
+.timer[data-phase="overtime"] .digits {
+  color: var(--color-amber);
+}
+
+.timer[data-phase="not_started"] .digits {
+  color: var(--color-muted);
+}
+
+.timer[data-phase="finished"] .digits,
+.timer[data-phase="finished"] .note {
+  color: var(--color-accent-strong);
+}
+
+.timer[data-phase="finished"][data-late] .digits,
+.timer[data-phase="finished"][data-late] .note {
+  color: var(--color-amber);
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.start h2,
+.start p {
+  margin: 0;
+}
+
+.start button {
+  min-inline-size: 14rem;
+}

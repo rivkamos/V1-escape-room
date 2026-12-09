@@ -13,6 +13,8 @@ import { PuzzlePanel } from "../../puzzles/puzzle-panel";
 import styles from "../../rooms.module.css";
 import { ChatPanel, useChat } from "./chat-panel";
 import { HintPanel } from "./hint-panel";
+import { GameTimer, StartPanel } from "./game-timer";
+import timerStyles from "./game-timer.module.css";
 
 /**
  * The room a player is in (S03 lobby), kept live over the WebSocket: full state on connect and on
@@ -73,9 +75,14 @@ export default function RoomPage() {
 
   const { entry, status } = connection;
   const { players } = entry.room;
+  // Before anyone starts the journey, the start button stands where the puzzle will be (issue #6).
+  const notStarted = entry.room.status === "open" && entry.room.clock.startedAt === null;
 
   return (
     <main className={styles.room}>
+      <header className={timerStyles.header}>
+        <GameTimer clock={entry.room.clock} />
+      </header>
       <div className={styles.lobby}>
         <h1>{texts.room.heading}</h1>
         {status !== "connected" && (
@@ -97,15 +104,19 @@ export default function RoomPage() {
           <p className={styles.shareHint}>{texts.room.shareHint}</p>
         </section>
 
-        <PuzzlePanel
-          state={puzzle.state}
-          send={send}
-          onAnswerSent={puzzle.answerSent}
-          connected={status === "connected"}
-          progression={puzzle.progression}
-        />
+        {notStarted ? (
+          <StartPanel send={send} connected={status === "connected"} />
+        ) : (
+          <PuzzlePanel
+            state={puzzle.state}
+            send={send}
+            onAnswerSent={puzzle.answerSent}
+            connected={status === "connected"}
+            progression={puzzle.progression}
+          />
+        )}
 
-        {puzzle.state.kind === "ready" && puzzle.state.puzzle && (
+        {!notStarted && puzzle.state.kind === "ready" && puzzle.state.puzzle && (
           <HintPanel hints={hints} puzzleId={puzzle.state.puzzle.id} connected={status === "connected"} send={send} />
         )}
 

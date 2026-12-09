@@ -281,6 +281,26 @@ export const he = {
       nickname === null ? `${level} נפתח אוטומטית` : `${level} נפתח על ידי ${nickname}`,
     offline: "אפשר לפתוח רמז כשהחיבור יחזור.",
   },
+  /** The shared 45-minute clock and the start of the journey (issue #6). */
+  clock: {
+    label: "זמן שנותר",
+    notStarted: "השעון יתחיל כשתתחילו את המסע",
+    warning: "פחות מ-5 דקות",
+    lastMinute: "הדקה האחרונה",
+    timeUp: "הזמן הסתיים — אפשר להמשיך",
+    overtimeLabel: "זמן חריגה",
+    totalLabel: "זמן כולל",
+    inTime: "יצאתם מהמערה!",
+    late: "יצאתם באיחור",
+    /** Spoken once, when the clock crosses a threshold (never every second). */
+    announceWarning: "נותרו 5 דקות",
+    announceLastMinute: "נותרה דקה אחת",
+    announceTimeUp: "הזמן הסתיים — אפשר להמשיך לשחק",
+    startHeading: "מוכנים לצאת לדרך?",
+    startNote: "שעון של 45 דקות יתחיל לכל החדר יחד. אפשר להתחיל גם לבד, ומי שיצטרף אחר כך ייכנס לזמן שנותר. אחרי 45 דקות אפשר להמשיך לשחק.",
+    start: "התחלת המסע",
+    starting: "מתחילים...",
+  },
 } as const;
 
 export type Texts = typeof he;
