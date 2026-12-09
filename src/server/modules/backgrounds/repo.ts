@@ -35,11 +35,19 @@ export async function insertImage(db: pg.Pool, type: BackgroundUploadType, data:
   return id;
 }
 
-/** Deletes an upload; zones and puzzles that showed it go back to their default. False if unknown. */
-export async function deleteImage(db: pg.Pool, id: string): Promise<boolean> {
-  if (!isUuid(id)) return false;
-  const { rowCount } = await db.query("DELETE FROM background_images WHERE id = $1", [id]);
-  return rowCount === 1;
+/**
+ * Deletes an upload; zones and puzzles that chose it as their background go back to their default.
+ * Refused (`background_in_use`, 409) while an image_click puzzle uses it as its picture, which has
+ * no default to fall back on (its regions are drawn on that picture).
+ */
+export async function deleteImage(db: pg.Pool, id: string): Promise<void> {
+  const image = await readImage(db, id);
+  if (!image) throw new AppError(404, "background_not_found");
+  const { rowCount: users } = await db.query("SELECT 1 FROM puzzles WHERE content->>'image' = $1 LIMIT 1", [
+    uploadUrl(id.toLowerCase(), image.contentType),
+  ]);
+  if (users) throw new AppError(409, "background_in_use");
+  await db.query("DELETE FROM background_images WHERE id = $1", [id]);
 }
 
 export async function readImage(
@@ -138,7 +146,10 @@ async function choices(db: pg.Pool): Promise<{ zones: Map<number, ChoiceRow>; pu
   };
 }
 
-/** What players see: every zone's background and the puzzles that have their own. */
+/**
+ * What players see: every zone's background and the puzzles that have their own. Puzzles of every
+ * status are listed (only opaque ids), so approving a puzzle needs no push to show its background.
+ */
 export async function gameBackgrounds(db: pg.Pool): Promise<GameBackgrounds> {
   const { zones, puzzles } = await choices(db);
   return {

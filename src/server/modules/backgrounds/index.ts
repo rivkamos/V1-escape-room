@@ -42,6 +42,7 @@ const FILE_HEADERS = {
  *   `background_file_type` (415, also when the bytes are not of that type), `background_file_unsafe`
  *   (400, an SVG with a script), `body_too_large` (413).
  * - `DELETE /api/admin/backgrounds/images/:id` → AdminBackgrounds; what showed it goes back to default.
+ *   Refused with `background_in_use` (409) while an image_click puzzle's picture is that image.
  * - `PUT /api/admin/backgrounds/zones/:zone` (1-5) and `PUT /api/admin/backgrounds/puzzles/:id`
  *   `{ image: id | null }` → AdminBackgrounds. `image` is a built-in key (e.g. "spain") or an
  *   upload's id; null restores the default. Errors: `background_not_found`, `puzzle_not_found`, `not_found`.
@@ -95,9 +96,9 @@ export const backgroundsModule: ModuleFactory = ({ db, clock, config, hub }) => 
         async handler(req) {
           const file = req.params.file!;
           const id = file.split(".")[0]!;
+          // Ids are served in lower case only: one URL per image.
           const image = await readImage(db, id);
-          // The extension must be the stored type's: one URL per image.
-          if (!image || uploadUrl(id, image.contentType) !== `/api/backgrounds/files/${file}`) {
+          if (!image || uploadUrl(id.toLowerCase(), image.contentType) !== `/api/backgrounds/files/${file}`) {
             throw new AppError(404, "background_not_found");
           }
           return { file: { contentType: image.contentType, data: image.data, headers: FILE_HEADERS } };
@@ -125,7 +126,7 @@ export const backgroundsModule: ModuleFactory = ({ db, clock, config, hub }) => 
         method: "DELETE",
         path: "/api/admin/backgrounds/images/:id",
         handler: guarded(async (req) => {
-          if (!(await deleteImage(db, req.params.id!))) throw new AppError(404, "background_not_found");
+          await deleteImage(db, req.params.id!);
           return changed();
         }),
       },

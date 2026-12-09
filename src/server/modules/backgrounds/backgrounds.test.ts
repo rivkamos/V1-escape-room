@@ -185,6 +185,8 @@ describe("uploading", () => {
       uploadRaw(Buffer.from("<html><body>hi</body></html>"), "text/html"),
       uploadRaw(JPEG, "image/png"),
       uploadRaw(Buffer.from("<html><svg></svg></html>"), "image/svg+xml"),
+      // A DTD with its own entities is not a plain drawing.
+      uploadRaw(Buffer.from('<!DOCTYPE svg [<!ENTITY x "y">]><svg xmlns="http://www.w3.org/2000/svg"></svg>'), "image/svg+xml"),
       uploadRaw(Buffer.alloc(0), "image/png"),
     ];
     for (const res of await Promise.all(refused)) {
@@ -200,11 +202,21 @@ describe("uploading", () => {
       '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>',
       '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>',
       '<svg xmlns="http://www.w3.org/2000/svg"><a href="javascript:alert(1)"><rect/></a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="&#106;avascript:alert(1)"><rect/></a></svg>',
+      '<svg xmlns="http://www.w3.org/2000/svg"><a href="&#x6A;avascript:alert(1)"><rect/></a></svg>',
     ]) {
       const res = await uploadRaw(Buffer.from(svg), "image/svg+xml");
       expect(res.status).toBe(400);
       expect(await errorCode(res)).toBe("background_file_unsafe");
     }
+  });
+
+  it("accepts an SVG with the external DOCTYPE that drawing programs write", async () => {
+    const svg =
+      '<?xml version="1.0" encoding="utf-8"?>\n<!-- Generator: Adobe Illustrator 27.0 -->\n' +
+      '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' +
+      '<svg version="1.1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"><rect width="16" height="9"/></svg>';
+    expect((await upload(Buffer.from(svg), "image/svg+xml")).url).toMatch(UPLOAD_URL("svg"));
   });
 
   it("allows up to 2 MB", async () => {
@@ -222,6 +234,7 @@ describe("uploading", () => {
     for (const url of [
       `/api/backgrounds/files/${id}.jpg`,
       `/api/backgrounds/files/${id}`,
+      `/api/backgrounds/files/${id.toUpperCase()}.png`,
       "/api/backgrounds/files/00000000-0000-4000-8000-000000000000.png",
       "/api/backgrounds/files/not-an-id.png",
     ]) {
@@ -327,9 +340,9 @@ describe("choosing", () => {
     expect(await errorCode(again)).toBe("background_not_found");
   });
 
-  it("lets an image_click puzzle use an uploaded picture", async () => {
+  it("lets an image_click puzzle use an uploaded picture, which cannot be deleted while in use", async () => {
     const image = await upload(AVIF, "image/avif");
-    await seedPuzzle(server, {
+    const puzzleId = await seedPuzzle(server, {
       type: "image_click",
       content: { image: image.url, regions: [{ id: "lamp", label: "מנורה", x: 10, y: 10, width: 10, height: 10 }] },
       acceptedAnswers: ["lamp"],
@@ -337,6 +350,15 @@ describe("choosing", () => {
     const { code } = await openRoom(server, "שרה", "browser-sarah");
     const { ws } = await enterRoom(server, code, "browser-sarah");
     expect(await ws.next("puzzle_current")).toMatchObject({ puzzle: { type: "image_click", image: image.url } });
+
+    const refused = await admin(`/api/admin/backgrounds/images/${image.id}`, { method: "DELETE" });
+    expect(refused.status).toBe(409);
+    expect(await errorCode(refused)).toBe("background_in_use");
+    expect((await fetch(server.baseUrl + image.url)).status).toBe(200);
+
+    // Once the puzzle shows another picture, the image can go.
+    await server.db.query("UPDATE puzzles SET content = content - 'image' WHERE id = $1", [puzzleId]);
+    expect((await admin(`/api/admin/backgrounds/images/${image.id}`, { method: "DELETE" })).status).toBe(200);
   });
 });
 

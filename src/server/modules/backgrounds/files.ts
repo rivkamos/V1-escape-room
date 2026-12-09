@@ -10,7 +10,7 @@ import { AppError } from "../../errors";
 export function checkUpload(declared: string | undefined, data: Buffer): BackgroundUploadType {
   const type = (declared ?? "").split(";")[0]!.trim().toLowerCase();
   if (!isUploadType(type) || !SIGNATURES[type](data)) throw new AppError(415, "background_file_type");
-  if (type === "image/svg+xml" && UNSAFE_SVG.test(data.toString("utf8"))) {
+  if (type === "image/svg+xml" && UNSAFE_SVG.test(decodeCharRefs(data.toString("utf8")))) {
     throw new AppError(400, "background_file_unsafe");
   }
   return type;
@@ -28,9 +28,20 @@ const SIGNATURES: Record<BackgroundUploadType, (data: Buffer) => boolean> = {
   "image/webp": (d) => ascii(d, 0, 4) === "RIFF" && ascii(d, 8, 12) === "WEBP",
   // ISO-BMFF: an `ftyp` box whose brands include avif (still) or avis (sequence).
   "image/avif": (d) => ascii(d, 4, 8) === "ftyp" && /avi[fs]/.test(ascii(d, 8, Math.min(d.length, d.readUInt32BE(0) || 0, 64))),
-  // Optional BOM, XML declaration and comments, then the <svg> root.
+  // Optional BOM, XML declaration, comments and an external DOCTYPE (as Illustrator writes), then <svg>.
   "image/svg+xml": (d) =>
-    /^﻿?\s*(?:<\?xml[^>]*\?>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s>]/.test(d.toString("utf8", 0, 4096)),
+    /^﻿?\s*(?:<\?xml[^>]*\?>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!DOCTYPE\s+svg[^>[]*>\s*)?(?:<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(
+      d.toString("utf8", 0, 4096),
+    ),
 };
 
-const UNSAFE_SVG = /<script|<foreignObject|<iframe|<embed|<object|<!DOCTYPE|<!ENTITY|\son[a-z]+\s*=|javascript:/i;
+/** Active content. A DOCTYPE with an internal subset (`[`) could declare entities. */
+const UNSAFE_SVG = /<script|<foreignObject|<iframe|<embed|<object|<!DOCTYPE[^>]*\[|<!ENTITY|\son[a-z]+\s*=|javascript:/i;
+
+/** Decodes numeric character references (`&#106;`, `&#x6A;`), so they cannot hide `javascript:` and the like. */
+function decodeCharRefs(text: string): string {
+  return text.replace(/&#(x[0-9a-f]+|[0-9]+);?/gi, (ref, code: string) => {
+    const n = code[0] === "x" || code[0] === "X" ? parseInt(code.slice(1), 16) : parseInt(code, 10);
+    return n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : ref;
+  });
+}
