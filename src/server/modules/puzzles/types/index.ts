@@ -22,6 +22,13 @@ export interface PuzzleTypeDefinition {
    * Throws `AppError(400, "bad_request")` when `answer` has the wrong shape for this type.
    */
   check(puzzle: Puzzle, answer: unknown): boolean;
+  /**
+   * Optional: checks the type-specific data the admin screen saves and approves, so a malformed
+   * puzzle is refused there instead of failing silently in the game. `content` is already a JSON
+   * object. Throws `AppError(400, "invalid_puzzle_content")` or `AppError(400, "invalid_accepted_answers")`.
+   * Without it, the admin module only checks that `acceptedAnswers` is present (modules/admin/validate.ts).
+   */
+  validate?(data: { content: Record<string, unknown>; acceptedAnswers: unknown }): void;
 }
 
 /** Implemented types. An approved puzzle of a type missing here does not load. */

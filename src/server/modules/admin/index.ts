@@ -1,11 +1,113 @@
-import type { ModuleFactory } from "../../module";
+import { AppError } from "../../errors";
+import type { ApiRequest, ApiResponse, ModuleFactory } from "../../module";
+import type { AdminPuzzle } from "../../../shared/admin";
+import { createAdminAuth } from "./auth";
+import { approvePuzzle, findPuzzle, insertPuzzle, listPuzzles, setStatus, updatePuzzle } from "./repo";
+import { checkTypeData, hasAllHints, isUuid, parsePuzzleInput } from "./validate";
 
 /**
- * Admin screen API: ADMIN_PASSWORD login, puzzle/hint/background editing, approve/reject drafts.
- * Placeholder from issue #1: fill in routes / ws handlers here. Keep this module's code inside this folder.
+ * Admin screen API (`/admin` page): content editing behind ADMIN_PASSWORD, no accounts.
+ *
+ * - `POST /api/admin/login { password }` → `{ token, expiresAt }` (12 hours). Errors: `admin_wrong_password`
+ *   (401), `admin_disabled` (403, no ADMIN_PASSWORD: development).
+ * Every other route needs `Authorization: Bearer <token>`, else `admin_unauthorized` (401):
+ * - `GET /api/admin/session` → `{ expiresAt }`: is the token still good.
+ * - `GET /api/admin/puzzles` → `{ puzzles: AdminPuzzle[] }`, every status, by zone and order.
+ * - `GET /api/admin/puzzles/:id` → `{ puzzle }`.
+ * - `POST /api/admin/puzzles` (AdminPuzzleInput) → 201 `{ puzzle }`, a draft.
+ * - `PUT /api/admin/puzzles/:id` (AdminPuzzleInput) → `{ puzzle }`, back to draft (even if it was approved).
+ * - `POST /api/admin/puzzles/:id/approve` → `{ puzzle }`: loads it into the game. Re-checks the stored
+ *   data (`invalid_accepted_answers`, ...) and needs all three hints (`puzzle_hints_missing`).
+ * - `POST /api/admin/puzzles/:id/reject` → `{ puzzle }`: takes it out of the game.
+ * Save errors: `invalid_puzzle` (shared fields), `invalid_puzzle_content`, `invalid_accepted_answers`;
+ * unknown id: `puzzle_not_found`. Wire types: src/shared/admin.ts.
+ *
+ * These responses carry accepted answers and hints: they are for the admin only. Players see
+ * puzzles through the puzzles module, which shows approved puzzles only and never their answers.
  */
-export const adminModule: ModuleFactory = () => ({
-  name: "admin",
-  routes: [],
-  ws: {},
-});
+export const adminModule: ModuleFactory = ({ db, clock, config }) => {
+  const auth = createAdminAuth(config, clock);
+
+  /** A route that needs a logged-in admin. */
+  const guarded =
+    (handler: (req: ApiRequest) => Promise<ApiResponse>) =>
+    (req: ApiRequest): Promise<ApiResponse> => {
+      auth.require(req);
+      return handler(req);
+    };
+
+  const found = (puzzle: AdminPuzzle | undefined): ApiResponse => {
+    if (!puzzle) throw new AppError(404, "puzzle_not_found");
+    return { body: { puzzle } };
+  };
+
+  /** The `:id` of the route; a malformed one is simply not found. */
+  const puzzleId = (req: ApiRequest): string => {
+    const id = req.params.id!;
+    if (!isUuid(id)) throw new AppError(404, "puzzle_not_found");
+    return id;
+  };
+
+  return {
+    name: "admin",
+    routes: [
+      {
+        method: "POST",
+        path: "/api/admin/login",
+        handler: (req) => ({ body: auth.login(req.body) }),
+      },
+      {
+        method: "GET",
+        path: "/api/admin/session",
+        handler: (req) => ({ body: auth.require(req) }),
+      },
+      {
+        method: "GET",
+        path: "/api/admin/puzzles",
+        handler: guarded(async () => ({ body: { puzzles: await listPuzzles(db) } })),
+      },
+      {
+        method: "GET",
+        path: "/api/admin/puzzles/:id",
+        handler: guarded(async (req) => found(await findPuzzle(db, puzzleId(req)))),
+      },
+      {
+        method: "POST",
+        path: "/api/admin/puzzles",
+        handler: guarded(async (req) => {
+          const puzzle = await insertPuzzle(db, parsePuzzleInput(req.body), clock.now());
+          return { status: 201, body: { puzzle } };
+        }),
+      },
+      {
+        method: "PUT",
+        path: "/api/admin/puzzles/:id",
+        handler: guarded(async (req) => {
+          const id = puzzleId(req);
+          return found(await updatePuzzle(db, id, parsePuzzleInput(req.body), clock.now()));
+        }),
+      },
+      {
+        method: "POST",
+        path: "/api/admin/puzzles/:id/approve",
+        handler: guarded(async (req) => {
+          const approved = await approvePuzzle(
+            db,
+            puzzleId(req),
+            (puzzle) => {
+              checkTypeData(puzzle.type, puzzle.content, puzzle.acceptedAnswers);
+              if (!hasAllHints(puzzle.hints)) throw new AppError(400, "puzzle_hints_missing");
+            },
+            clock.now(),
+          );
+          return found(approved);
+        }),
+      },
+      {
+        method: "POST",
+        path: "/api/admin/puzzles/:id/reject",
+        handler: guarded(async (req) => found(await setStatus(db, puzzleId(req), "rejected", clock.now()))),
+      },
+    ],
+  };
+};

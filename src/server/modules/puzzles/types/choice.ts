@@ -1,7 +1,7 @@
 import type { PuzzleTypeDefinition } from ".";
 import { AppError } from "../../../errors";
 import { basePublicView, type Puzzle } from "../puzzle";
-import { strings } from "./strings";
+import { strictStrings, strings } from "./strings";
 
 /**
  * Choice from a list: the player picks one option.
@@ -17,6 +17,15 @@ export const choicePuzzle: PuzzleTypeDefinition = {
   check(puzzle, answer) {
     if (typeof answer !== "string" || !options(puzzle).includes(answer)) throw new AppError(400, "bad_request");
     return strings(puzzle.acceptedAnswers).some((accepted) => accepted.trim() === answer.trim());
+  },
+  validate({ content, acceptedAnswers }) {
+    // Admin screen: distinct, non-blank options; each accepted answer is one of them.
+    const shown = strictStrings(content.options)?.map((o) => o.trim());
+    if (!shown || new Set(shown).size !== shown.length) throw new AppError(400, "invalid_puzzle_content");
+    const accepted = strictStrings(acceptedAnswers);
+    if (!accepted || !accepted.every((a) => shown.includes(a.trim()))) {
+      throw new AppError(400, "invalid_accepted_answers");
+    }
   },
 };
 

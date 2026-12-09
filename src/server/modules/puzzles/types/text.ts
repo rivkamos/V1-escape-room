@@ -24,4 +24,15 @@ export const textPuzzle: PuzzleTypeDefinition = {
       : [];
     return answerMatches(answer, accepted);
   },
+  validate({ acceptedAnswers }) {
+    // Each accepted spelling must be a string a player could type, and must match itself after
+    // normalisation (a spelling of only punctuation, e.g. "?!", would never match anything).
+    const valid =
+      Array.isArray(acceptedAnswers) &&
+      acceptedAnswers.length > 0 &&
+      acceptedAnswers.every(
+        (a) => typeof a === "string" && [...a].length <= MAX_ANSWER_LENGTH && answerMatches(a, [a]),
+      );
+    if (!valid) throw new AppError(400, "invalid_accepted_answers");
+  },
 };

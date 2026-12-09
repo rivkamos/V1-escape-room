@@ -48,10 +48,31 @@ export const imageClickPuzzle: PuzzleTypeDefinition = {
     const accepted = acceptedIds(puzzle, regions);
     return answer.length === accepted.size && answer.every((id) => accepted.has(id));
   },
+  validate({ content, acceptedAnswers }) {
+    // Admin screen: every region well formed (none silently left out), a local image if any, and
+    // accepted ids that are distinct and each name a region, so some pick can solve the puzzle.
+    const raw = content.regions;
+    const regions = regionsOf({ content } as Puzzle);
+    const contentOk =
+      Array.isArray(raw) &&
+      raw.length > 0 &&
+      regions.length === raw.length &&
+      (content.image === undefined || localImage(content.image) !== undefined) &&
+      (content.imageAlt === undefined || typeof content.imageAlt === "string");
+    if (!contentOk) throw new AppError(400, "invalid_puzzle_content");
+    const ids = new Set(regions.map((r) => r.id));
+    const answersOk =
+      Array.isArray(acceptedAnswers) &&
+      acceptedAnswers.length > 0 &&
+      new Set(acceptedAnswers).size === acceptedAnswers.length &&
+      acceptedAnswers.every((id) => typeof id === "string" && ids.has(id));
+    if (!answersOk) throw new AppError(400, "invalid_accepted_answers");
+  },
 };
 
 /** A same-origin absolute path to an image: no scheme, no host, no `..`, no quotes or brackets. */
-const LOCAL_IMAGE = /^\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:svg|png|jpe?g|webp)$/i;
+const LOCAL_IMAGE =
+  /^\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:svg|png|jpe?g|webp)$/i;
 
 function localImage(value: unknown): string | undefined {
   return typeof value === "string" && LOCAL_IMAGE.test(value) ? value : undefined;

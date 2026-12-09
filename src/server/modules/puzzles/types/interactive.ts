@@ -25,6 +25,20 @@ export const interactivePuzzle: PuzzleTypeDefinition = {
     }
     return acceptedCodes(puzzle).includes(answer);
   },
+  validate({ acceptedAnswers }) {
+    // Admin screen: codes as strings (a number would lose leading zeros), all of the same length.
+    const valid =
+      Array.isArray(acceptedAnswers) &&
+      acceptedAnswers.length > 0 &&
+      acceptedAnswers.every(
+        (a) =>
+          typeof a === "string" &&
+          DIGITS.test(a) &&
+          a.length <= MAX_CODE_LENGTH &&
+          a.length === (acceptedAnswers[0] as string).length,
+      );
+    if (!valid) throw new AppError(400, "invalid_accepted_answers");
+  },
 };
 
 function acceptedCodes(puzzle: Puzzle): string[] {
