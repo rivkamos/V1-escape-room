@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="t">
+  <title id="t">בבל: קיר לבנים מזוגגות, נהר, ערבה ועליה כינור תלוי, ולוחות חרס</title>
+  <defs>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a3a5c"/>
+      <stop offset="0.6" stop-color="#b9785a"/>
+      <stop offset="1" stop-color="#d9a066"/>
+    </linearGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2119"/>
+      <stop offset="1" stop-color="#15100c"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5f7f8c"/>
+      <stop offset="1" stop-color="#2e4650"/>
+    </linearGradient>
+    <pattern id="bricks" width="80" height="40" patternUnits="userSpaceOnUse">
+      <rect width="80" height="40" fill="#2f5a8a"/>
+      <path d="M0 0.5 H80 M0 20.5 H80 M40 0 V20 M0 20 V40 M80 20 V40" stroke="#1d3a5c" stroke-width="2"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#dusk)"/>
+  <!-- ziggurat silhouette -->
+  <g fill="#6a4a3a" opacity="0.85">
+    <path d="M520 470 H 1080 V 430 H 520 Z"/><path d="M590 430 H 1010 V 380 H 590 Z"/>
+    <path d="M660 380 H 940 V 330 H 660 Z"/><path d="M730 330 H 870 V 285 H 730 Z"/>
+    <path d="M785 470 H 815 V 285 H 785 Z" fill="#5a3d2f"/>
+  </g>
+  <!-- glazed brick gate wall -->
+  <path d="M180 620 V 470 H 1420 V 620 Z" fill="url(#bricks)"/>
+  <path d="M700 620 V 520 C 700 470 900 470 900 520 V 620 Z" fill="#1a1a2a"/>
+  <g fill="none" stroke="#e0b44e" stroke-width="5">
+    <path d="M180 500 H 700 M900 500 H 1420"/><path d="M180 600 H 700 M900 600 H 1420"/>
+    <path d="M700 620 V 520 C 700 470 900 470 900 520 V 620"/>
+  </g>
+  <g fill="#e0b44e">
+    <circle cx="300" cy="550" r="14"/><circle cx="440" cy="550" r="14"/><circle cx="580" cy="550" r="14"/>
+    <circle cx="1020" cy="550" r="14"/><circle cx="1160" cy="550" r="14"/><circle cx="1300" cy="550" r="14"/>
+  </g>
+  <g fill="#c79a3e"><path d="M180 470 v -24 h 30 v 24 h 30 v -24 h 30 v 24"/><path d="M1330 470 v -24 h 30 v 24 h 30 v -24 h 30 v 24"/></g>
+  <!-- river -->
+  <path d="M0 640 C 300 620 600 650 900 635 C 1200 620 1400 640 1600 630 V 760 H 0 Z" fill="url(#water)"/>
+  <g stroke="#9fc0c8" stroke-width="3" fill="none" opacity="0.6">
+    <path d="M300 670 q 30 -8 60 0 t 60 0"/><path d="M820 690 q 30 -8 60 0 t 60 0"/><path d="M1180 668 q 30 -8 60 0 t 60 0"/>
+  </g>
+  <!-- bank -->
+  <path d="M0 740 C 400 720 800 735 1200 725 C 1400 720 1500 730 1600 735 V 900 H 0 Z" fill="#5a4330"/>
+  <!-- willow on the bank, a lyre hanging from a branch -->
+  <g>
+    <path d="M1250 850 C 1256 780 1244 720 1262 640 C 1268 610 1280 590 1300 570" stroke="#4a3624" stroke-width="24" fill="none" stroke-linecap="round"/>
+    <path d="M1262 680 C 1220 650 1190 630 1150 625" stroke="#4a3624" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M1275 620 C 1320 600 1360 600 1400 610" stroke="#4a3624" stroke-width="9" fill="none" stroke-linecap="round"/>
+    <ellipse cx="1270" cy="590" rx="170" ry="70" fill="#5f6f42"/>
+    <g stroke="#7d8f55" stroke-width="5" fill="none" stroke-linecap="round">
+      <path d="M1110 590 C 1100 640 1100 690 1104 740"/><path d="M1140 600 C 1132 650 1132 700 1136 760"/>
+      <path d="M1175 610 C 1168 660 1168 710 1172 770"/><path d="M1210 615 C 1204 660 1204 700 1208 750"/>
+      <path d="M1330 615 C 1336 660 1336 700 1332 745"/><path d="M1365 610 C 1372 660 1372 710 1368 770"/>
+      <path d="M1400 600 C 1408 650 1408 700 1404 760"/><path d="M1430 590 C 1440 640 1440 690 1436 735"/>
+    </g>
+    <path d="M1290 640 V 680" stroke="#3a2a1a" stroke-width="2"/>
+    <g fill="none" stroke="#b07a3c" stroke-width="6" stroke-linecap="round">
+      <path d="M1270 750 C 1260 720 1265 695 1275 682"/><path d="M1310 750 C 1320 720 1315 695 1305 682"/>
+      <path d="M1272 683 H 1308"/><path d="M1266 750 H 1314"/>
+    </g>
+    <g stroke="#e8d7a8" stroke-width="1.5"><path d="M1280 686 V 748"/><path d="M1290 686 V 748"/><path d="M1300 686 V 748"/></g>
+  </g>
+  <g>
+    <rect x="300" y="770" width="110" height="80" rx="10" fill="#b48a5c" stroke="#5a3f26" stroke-width="3" transform="rotate(-8 355 810)"/>
+    <rect x="430" y="785" width="90" height="70" rx="10" fill="#a87d50" stroke="#5a3f26" stroke-width="3" transform="rotate(6 475 820)"/>
+    <g stroke="#6b4a2c" stroke-width="3" stroke-linecap="round">
+      <path d="M318 792 l 10 4 M338 790 l 10 4 M358 788 l 10 4 M322 812 l 10 4 M346 810 l 10 4 M370 806 l 10 4 M326 832 l 10 4 M354 828 l 10 4"/>
+      <path d="M448 802 l 8 5 M468 804 l 8 5 M488 806 l 8 5 M446 824 l 8 5 M470 826 l 8 5"/>
+    </g>
+  </g>
+  <!-- cave frame -->
+  <path fill="url(#rock)" fill-rule="evenodd" d="M0 0H1600V900H0Z M110 900 C 90 700 80 520 160 385 C 240 250 370 155 530 110 C 700 64 900 64 1070 110 C 1230 155 1360 250 1440 385 C 1520 520 1510 700 1490 900 Z"/>
+  <g fill="none" stroke="#3b2f24" stroke-width="4" stroke-linecap="round" opacity="0.8">
+    <path d="M180 390 C 220 330 260 300 320 255"/><path d="M1420 390 C 1380 330 1340 300 1280 255"/><path d="M650 90 C 750 78 850 78 950 90"/>
+  </g>
+</svg>

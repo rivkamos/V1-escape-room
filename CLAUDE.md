@@ -23,8 +23,11 @@ server.ts                  entry: one Node process serves Next, /api/* and /ws o
 migrations/NNNN_name.sql   forward-only SQL migrations
 scripts/migrate.ts         migration CLI
 src/app/                   Next.js App Router pages (client UI)
-src/client/                browser-side helpers (socket.ts: open /ws)
+src/app/globals.css        theme: CSS variables (--color-*, --font-*, --space-*), .panel, .scene, .ltr
+src/client/                browser-side helpers (socket.ts: open /ws; sound.ts: play("correct") + mute preference)
+public/backgrounds/        hand-authored SVG illustrations (cave entrance + 5 zones, no human figures)
 src/shared/protocol.ts     wire types shared by server and browser (WsMessage, WS_PATH)
+src/shared/backgrounds.ts  ZONE_IDS, ZoneId, default zone/cave background URLs
 src/texts/                 ALL user-facing strings (he.ts)
 src/server/
   app.ts                   createApp({ db, clock, config, next? }): HTTP + WS server
@@ -36,7 +39,7 @@ src/server/
   http/router.ts           /api router (JSON in/out, :params)
   ws/                      WebSocket dispatch + Hub (channels, publish)
   modules/                 one folder per feature, registered in modules/index.ts
-    health/  rooms/  puzzles/  hints/  chat/  admin/  stats/
+    health/  rooms/  puzzles/  hints/  chat/  admin/  stats/  backgrounds/
 test/support/              global-setup.ts (embedded Postgres), test-server.ts (helpers)
 ```
 
@@ -55,7 +58,7 @@ export const roomsModule: ModuleFactory = ({ db, clock, hub, config }) => ({
 
 - All the module stubs are already registered in `modules/index.ts`. Fill in your own folder and do not edit other modules' folders. If you need something from another module, import its exported functions. Do not copy them.
 - Split a module's internals as you like (e.g. `service.ts`, `repo.ts`, `types.ts`), but keep them inside the folder.
-- Responsibilities: `rooms` = room lifecycle + game engine (codes, players, progression, game clock, 24h close); `puzzles` = puzzle content, client-safe views, answer checking; answer normalisation is its own pure module at `src/server/answers/` (no routes; create it in the issue that needs it); `hints` = manual + automatic hints; `chat` = messages + word filter; `admin` = password-protected content editing; `stats` = average times / hint rates.
+- Responsibilities: `rooms` = room lifecycle + game engine (codes, players, progression, game clock, 24h close); `puzzles` = puzzle content, client-safe views, answer checking; answer normalisation is its own pure module at `src/server/answers/` (no routes; create it in the issue that needs it); `hints` = manual + automatic hints; `chat` = messages + word filter; `admin` = password-protected content editing; `stats` = average times / hint rates; `backgrounds` = which illustration each zone shows (`GET /api/backgrounds`).
 - Route paths and WS message types must be unique across modules (startup throws on duplicates). Use snake_case WS types prefixed with your module (e.g. `chat_send`, `hint_request`, `room_join`).
 
 ## Conventions (must follow)

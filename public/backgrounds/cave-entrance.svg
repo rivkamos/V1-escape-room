@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="t">
+  <title id="t">פתח מערת הגניזה: מדרגות אבן יורדות, לפידים, כדי חרס ומגילות</title>
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="58%" r="60%">
+      <stop offset="0" stop-color="#7a5532"/>
+      <stop offset="0.45" stop-color="#3d2a1b"/>
+      <stop offset="1" stop-color="#140e0a"/>
+    </radialGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b2119"/>
+      <stop offset="1" stop-color="#17110c"/>
+    </linearGradient>
+    <radialGradient id="torch" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ffcf7a" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="clay" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#8a5a35"/>
+      <stop offset="0.5" stop-color="#b47a4a"/>
+      <stop offset="1" stop-color="#6e4428"/>
+    </linearGradient>
+  </defs>
+  <rect width="1600" height="900" fill="url(#glow)"/>
+  <!-- far tunnel -->
+  <path d="M690 560 C 700 470 740 420 800 420 C 860 420 900 470 910 560 Z" fill="#0d0907"/>
+  <!-- steps going down -->
+  <g fill="#5a432f" stroke="#2a1e15" stroke-width="3">
+    <path d="M640 900 L 690 800 H 910 L 960 900 Z"/>
+    <path d="M670 800 L 705 720 H 895 L 930 800 Z" fill="#4c3827"/>
+    <path d="M695 720 L 720 655 H 880 L 905 720 Z" fill="#3f2f21"/>
+    <path d="M712 655 L 730 600 H 870 L 888 655 Z" fill="#33261b"/>
+    <path d="M726 600 L 740 560 H 860 L 874 600 Z" fill="#281e16"/>
+  </g>
+  <!-- torch glows -->
+  <circle cx="470" cy="420" r="190" fill="url(#torch)"/>
+  <circle cx="1130" cy="420" r="190" fill="url(#torch)"/>
+  <!-- torches -->
+  <g>
+    <rect x="462" y="420" width="16" height="90" rx="4" fill="#4a3220"/>
+    <path d="M454 425 h32 l-6 -14 h-20 z" fill="#6b4a2c"/>
+    <path d="M470 330 C 450 365 452 395 470 410 C 488 395 492 365 470 330 Z" fill="#ff9a3c"/>
+    <path d="M470 360 C 461 380 463 398 470 405 C 478 398 480 380 470 360 Z" fill="#ffe08a"/>
+    <rect x="1122" y="420" width="16" height="90" rx="4" fill="#4a3220"/>
+    <path d="M1114 425 h32 l-6 -14 h-20 z" fill="#6b4a2c"/>
+    <path d="M1130 330 C 1110 365 1112 395 1130 410 C 1148 395 1152 365 1130 330 Z" fill="#ff9a3c"/>
+    <path d="M1130 360 C 1121 380 1123 398 1130 405 C 1138 398 1140 380 1130 360 Z" fill="#ffe08a"/>
+  </g>
+  <!-- genizah jars on the left -->
+  <g stroke="#3a2416" stroke-width="3">
+    <path d="M300 860 C 250 820 250 720 290 680 L 292 650 H 338 L 340 680 C 380 720 380 820 330 860 Z" fill="url(#clay)"/>
+    <path d="M400 870 C 360 840 360 770 392 740 L 394 718 H 430 L 432 740 C 464 770 464 840 424 870 Z" fill="url(#clay)"/>
+    <ellipse cx="315" cy="650" rx="26" ry="7" fill="#5a3a22"/>
+    <ellipse cx="412" cy="718" rx="20" ry="6" fill="#5a3a22"/>
+    <path d="M262 760 Q 315 775 368 760" fill="none" stroke="#5a3a22"/>
+  </g>
+  <!-- shelf with scrolls on the right -->
+  <g>
+    <rect x="1180" y="700" width="260" height="14" fill="#4a3220"/>
+    <g fill="#e2cfa6" stroke="#7a6040" stroke-width="2">
+      <rect x="1195" y="660" width="90" height="38" rx="19"/>
+      <rect x="1290" y="668" width="80" height="30" rx="15"/>
+      <rect x="1240" y="626" width="100" height="36" rx="18"/>
+    </g>
+    <g fill="#9c7a4c">
+      <circle cx="1214" cy="679" r="10"/><circle cx="1307" cy="683" r="8"/><circle cx="1258" cy="644" r="9"/>
+    </g>
+    <path d="M1200 714 v 160 M1420 714 v 160" stroke="#3a2718" stroke-width="10"/>
+  </g>
+  <!-- cave frame -->
+  <path fill="url(#rock)" fill-rule="evenodd" d="M0 0H1600V900H0Z M140 900 C 120 720 100 540 180 395 C 250 265 370 165 530 118 C 690 72 910 72 1070 118 C 1230 165 1350 265 1420 395 C 1500 540 1480 720 1460 900 Z"/>
+  <g fill="none" stroke="#3d3024" stroke-width="4" stroke-linecap="round" opacity="0.8">
+    <path d="M200 380 C 240 330 260 300 330 250"/>
+    <path d="M1400 380 C 1360 330 1340 300 1270 250"/>
+    <path d="M620 98 C 700 86 800 84 880 92"/>
+    <path d="M150 620 C 165 560 160 520 175 480"/>
+    <path d="M1450 620 C 1435 560 1440 520 1425 480"/>
+  </g>
+  <g fill="#1f1812">
+    <path d="M560 112 l 18 70 l 14 -66 z"/>
+    <path d="M980 100 l 12 54 l 12 -50 z"/>
+    <path d="M760 84 l 10 40 l 10 -40 z"/>
+  </g>
+</svg>

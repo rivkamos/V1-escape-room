@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-labelledby="t">
+  <title id="t">ספרד: קשתות פרסה מעוטרות, אריחים, אסטרולב, ספרים ומנורת שמן</title>
+  <defs>
+    <radialGradient id="warm" cx="50%" cy="55%" r="65%">
+      <stop offset="0" stop-color="#8a4f2e"/>
+      <stop offset="0.55" stop-color="#4a2a1c"/>
+      <stop offset="1" stop-color="#1a100b"/>
+    </radialGradient>
+    <linearGradient id="rock" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2c2219"/>
+      <stop offset="1" stop-color="#16100c"/>
+    </linearGradient>
+    <linearGradient id="night" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e2a48"/>
+      <stop offset="1" stop-color="#3f4a6a"/>
+    </linearGradient>
+    <pattern id="tiles" width="60" height="60" patternUnits="userSpaceOnUse">
+      <rect width="60" height="60" fill="#d9c49a"/>
+      <path d="M30 4 L 56 30 L 30 56 L 4 30 Z" fill="#2f6a73"/>
+      <path d="M30 18 L 42 30 L 30 42 L 18 30 Z" fill="#c8963e"/>
+      <circle cx="0" cy="0" r="8" fill="#9c3d2c"/><circle cx="60" cy="0" r="8" fill="#9c3d2c"/>
+      <circle cx="0" cy="60" r="8" fill="#9c3d2c"/><circle cx="60" cy="60" r="8" fill="#9c3d2c"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#warm)"/>
+  <!-- arcade of horseshoe arches -->
+  <g>
+    <rect x="300" y="250" width="1000" height="410" fill="#c9a77a"/>
+    <g fill="url(#night)">
+      <path d="M370 660 V 450 C 340 380 380 340 440 340 C 500 340 540 380 510 450 V 660 Z"/>
+      <path d="M660 660 V 430 C 620 350 680 300 800 300 C 920 300 980 350 940 430 V 660 Z"/>
+      <path d="M1090 660 V 450 C 1060 380 1100 340 1160 340 C 1220 340 1260 380 1230 450 V 660 Z"/>
+    </g>
+    <g fill="none" stroke="#9c3d2c" stroke-width="10">
+      <path d="M370 660 V 450 C 340 380 380 340 440 340 C 500 340 540 380 510 450 V 660"/>
+      <path d="M660 660 V 430 C 620 350 680 300 800 300 C 920 300 980 350 940 430 V 660"/>
+      <path d="M1090 660 V 450 C 1060 380 1100 340 1160 340 C 1220 340 1260 380 1230 450 V 660"/>
+    </g>
+    <g fill="none" stroke="#f0e2c0" stroke-width="4" stroke-dasharray="18 12">
+      <path d="M352 455 C 320 370 370 322 440 322 C 510 322 560 370 528 455"/>
+      <path d="M640 432 C 596 336 666 282 800 282 C 934 282 1004 336 960 432"/>
+      <path d="M1072 455 C 1040 370 1090 322 1160 322 C 1230 322 1280 370 1248 455"/>
+    </g>
+    <!-- stars and a crescent moon through the arches -->
+    <g fill="#f3e3b5"><circle cx="760" cy="380" r="3"/><circle cx="850" cy="420" r="2"/><circle cx="420" cy="420" r="2"/><circle cx="1180" cy="400" r="3"/><circle cx="720" cy="470" r="2"/></g>
+    <path d="M870 360 a 34 34 0 1 0 0 60 a 26 26 0 1 1 0 -60 z" fill="#f3e3b5"/>
+    <rect x="300" y="250" width="1000" height="28" fill="url(#tiles)"/>
+  </g>
+  <!-- tiled floor -->
+  <path d="M0 660 H 1600 V 900 H 0 Z" fill="url(#tiles)" opacity="0.9"/>
+  <path d="M0 660 H 1600 V 900 H 0 Z" fill="#2a1a10" opacity="0.35"/>
+  <!-- table with books, astrolabe, lamp -->
+  <g>
+    <rect x="980" y="720" width="380" height="20" fill="#5a3a22"/>
+    <path d="M1000 740 v 140 M1340 740 v 140" stroke="#4a2f1b" stroke-width="16"/>
+    <g stroke="#2e1d10" stroke-width="2">
+      <rect x="1010" y="690" width="120" height="30" fill="#7a2c22"/>
+      <rect x="1020" y="664" width="104" height="26" fill="#2f5a4a"/>
+      <rect x="1014" y="640" width="112" height="24" fill="#8a6a2c"/>
+    </g>
+    <g transform="translate(1240 650)">
+      <circle r="58" fill="#c8963e" stroke="#7a5a22" stroke-width="5"/>
+      <circle r="42" fill="none" stroke="#7a5a22" stroke-width="3"/>
+      <path d="M-42 0 H 42 M0 -42 V 42 M-30 -30 L 30 30" stroke="#7a5a22" stroke-width="3"/>
+      <circle r="6" fill="#7a5a22"/><path d="M-10 -72 h 20 l -4 14 h -12 z" fill="#c8963e" stroke="#7a5a22" stroke-width="3"/>
+    </g>
+  </g>
+  <g transform="translate(470 760)">
+    <path d="M-70 0 C -60 30 60 30 80 0 C 60 -10 -50 -10 -70 0 Z" fill="#b07a4a" stroke="#5a3a22" stroke-width="3"/>
+    <path d="M80 0 l 40 -14 l -30 22 z" fill="#b07a4a" stroke="#5a3a22" stroke-width="3"/>
+    <path d="M118 -20 C 108 -45 112 -62 124 -78 C 136 -62 140 -45 128 -20 Z" fill="#ffb347"/>
+    <path d="M121 -24 C 117 -38 119 -48 124 -56 C 129 -48 131 -38 127 -24 Z" fill="#ffe7a0"/>
+  </g>
+  <!-- cave frame -->
+  <path fill="url(#rock)" fill-rule="evenodd" d="M0 0H1600V900H0Z M120 900 C 100 700 90 520 170 385 C 245 255 370 160 530 112 C 700 66 900 66 1070 112 C 1230 160 1355 255 1430 385 C 1510 520 1500 700 1480 900 Z"/>
+  <g fill="none" stroke="#3c2f23" stroke-width="4" stroke-linecap="round" opacity="0.8">
+    <path d="M190 390 C 230 330 270 300 330 255"/><path d="M1410 390 C 1370 330 1330 300 1270 255"/><path d="M650 92 C 750 80 850 80 950 92"/>
+  </g>
+</svg>

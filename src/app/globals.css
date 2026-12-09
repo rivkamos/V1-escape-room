@@ -1,8 +1,51 @@
+/*
+ * Global theme: a torch-lit genizah cave. Desktop only, Hebrew, right to left.
+ * Use the variables below in every screen, and logical properties only
+ * (margin-inline-start, padding-inline, inset-inline-end, text-align: start),
+ * never left/right, so the layout stays correct in RTL.
+ */
 :root {
-  --bg: #1d1712;
-  --fg: #f3e9d8;
-  --accent: #c8963e;
-  --muted: #a8977f;
+  /* palette */
+  --color-bg: #1d1712; /* cave darkness */
+  --color-surface: rgba(43, 33, 25, 0.88); /* stone panel over an illustration */
+  --color-surface-raised: #3a2c20;
+  --color-border: #5c4630;
+  --color-fg: #f3e9d8; /* parchment text */
+  --color-muted: #b4a286;
+  --color-accent: #c8963e; /* torch gold */
+  --color-accent-strong: #e2b25a;
+  --color-on-accent: #1d1712;
+  --color-success: #8fb36a; /* olive */
+  --color-danger: #d9775c; /* clay red */
+  --color-focus: #ffd27a;
+
+  /* typography: system fonts that cover Hebrew well on Windows and macOS */
+  --font-body: "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif;
+  --font-display: "Frank Ruehl CLM", "Noto Serif Hebrew", "David", "Times New Roman", serif;
+  --font-size-base: 1.125rem; /* Hebrew reads better a little larger */
+  --line-height: 1.65;
+
+  /* shape */
+  --radius: 10px;
+  --radius-small: 6px;
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2rem;
+  --space-6: 4rem;
+
+  /* scene: set `--scene-image: url(...)` on a `.scene` (or on body) to show another illustration */
+  --scene-image: url("/backgrounds/cave-entrance.svg");
+  --scene-shade: linear-gradient(rgba(20, 14, 10, 0.55), rgba(20, 14, 10, 0.78));
+
+  /* short aliases kept for screens written before the theme */
+  --bg: var(--color-bg);
+  --fg: var(--color-fg);
+  --accent: var(--color-accent);
+  --muted: var(--color-muted);
+
+  color-scheme: dark;
 }
 
 * {
@@ -13,44 +56,160 @@ html,
 body {
   margin: 0;
   min-height: 100%;
-  background: var(--bg);
-  color: var(--fg);
-  font-family: "Segoe UI", "Arial Hebrew", Arial, sans-serif;
   min-width: 1024px; /* desktop only */
+}
+
+body {
+  min-height: 100vh;
+  background-color: var(--color-bg);
+  background-image: var(--scene-shade), var(--scene-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: var(--color-fg);
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  line-height: var(--line-height);
+  text-align: start;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--color-accent-strong);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+}
+
+h1 {
+  font-size: 3rem;
+  margin-block: 0 var(--space-2);
+}
+
+a {
+  color: var(--color-accent-strong);
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Latin/number islands inside Hebrew text (room codes, times): <span class="ltr">AB12</span> */
+.ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+/* A screen showing a specific illustration: <div className="scene" style={{ "--scene-image": `url(${url})` }}> */
+.scene {
+  min-height: 100vh;
+  background-image: var(--scene-shade), var(--scene-image);
+  background-size: cover;
+  background-position: center;
+}
+
+/* A stone panel for forms, puzzles and chat over an illustration */
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: var(--space-3);
+}
+
+.site-header {
+  position: fixed;
+  inset-block-start: var(--space-2);
+  inset-inline-end: var(--space-2);
+  z-index: 10;
+  display: flex;
+  gap: var(--space-1);
+}
+
+.mute-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: 1rem;
+  padding-block: 0.5rem;
+  padding-inline: 0.9rem;
+  border-radius: 999px;
+  background: var(--color-surface);
+  border: 2px solid var(--color-accent);
+  color: var(--color-fg);
+  box-shadow: var(--shadow);
+}
+
+.mute-toggle[aria-pressed="true"] {
+  border-color: var(--color-muted);
+  color: var(--color-muted);
 }
 
 main {
   max-width: 960px;
-  margin: 0 auto;
-  padding: 4rem 2rem;
+  margin-block: 0;
+  margin-inline: auto;
+  padding-block: var(--space-6);
+  padding-inline: var(--space-4);
   text-align: center;
 }
 
 .actions {
   display: flex;
-  gap: 1rem;
+  gap: var(--space-2);
   justify-content: center;
-  margin-top: 2rem;
+  margin-block-start: var(--space-4);
 }
 
 button {
   font: inherit;
   font-size: 1.25rem;
-  padding: 0.75rem 1.5rem;
-  border-radius: 8px;
-  border: 1px solid var(--accent);
-  background: transparent;
-  color: var(--fg);
+  padding-block: 0.75rem;
+  padding-inline: 1.5rem;
+  border-radius: var(--radius-small);
+  border: 1px solid var(--color-accent);
+  background: rgba(29, 23, 18, 0.7);
+  color: var(--color-fg);
   cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+button:hover {
+  border-color: var(--color-accent-strong);
 }
 
 button.primary {
-  background: var(--accent);
-  color: var(--bg);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+button.primary:hover {
+  background: var(--color-accent-strong);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: var(--color-fg);
+  background: rgba(20, 14, 10, 0.75);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+  padding-block: 0.6rem;
+  padding-inline: 0.8rem;
+  text-align: start;
 }
 
 .status {
-  margin-top: 3rem;
-  color: var(--muted);
+  margin-block-start: var(--space-6);
+  color: var(--color-muted);
   font-size: 0.9rem;
 }
