@@ -46,7 +46,7 @@ export interface InteractivePuzzleView extends PuzzleViewBase {
 export const MAX_CODE_LENGTH = 12;
 
 /** The client-safe view of a puzzle. Later puzzle types add a member to this union. */
-export type PuzzleView = TextPuzzleView | InteractivePuzzleView;
+export type PuzzleView = TextPuzzleView | InteractivePuzzleView | ImageClickPuzzleView;
 
 /**
  * WebSocket `puzzle_current` (server → connection or whole room): the room's current puzzle,
@@ -62,3 +62,36 @@ export type PuzzleAnswerFrame = { type: "puzzle_answer"; puzzleId: string; answe
 
 /** WebSocket `puzzle_answer_result` (server → the answering player's tabs only): right or wrong. */
 export type PuzzleAnswerResultFrame = { type: "puzzle_answer_result"; puzzleId: string; correct: boolean };
+
+/**
+ * One clickable object in an `image_click` picture. Position and size are percentages (0-100) of
+ * the picture's width and height, from its top-left corner (the picture is shown at 16:9).
+ */
+export interface ImageClickRegion {
+  /** Stable id, sent back in the answer. */
+  id: string;
+  /** Name of the object, for the accessible list and the tooltip (e.g. "מנורת שמן"). */
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** What the player discovers on picking the object (optional, public: never the answer itself). */
+  reveal?: string;
+}
+
+/**
+ * Clicking objects in a picture: the player picks `select` of the `regions` and sends their ids
+ * (`answer`: an array of region ids, in any order). Every region is listed the same way; which
+ * ones are correct is known only to the server.
+ */
+export interface ImageClickPuzzleView extends PuzzleViewBase {
+  type: "image_click";
+  /** Same-origin URL of the picture (16:9, e.g. a zone background). */
+  image: string;
+  /** Text alternative of the picture; "" when the puzzle gives none. */
+  imageAlt: string;
+  regions: ImageClickRegion[];
+  /** How many objects to pick. */
+  select: number;
+}

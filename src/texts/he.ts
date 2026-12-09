@@ -92,6 +92,18 @@ export const he = {
     unknownPlayer: "שחקן",
     offline: "אפשר לשלוח הודעות כשהחיבור יחזור.",
   },
+  /** Puzzle type `image_click`: clicking objects in a picture. */
+  imageClick: {
+    sceneLabel: "התמונה של החידה",
+    instruction: (count: number) =>
+      count === 1
+        ? "לחצו על החפץ הנכון בתמונה, או בחרו אותו ברשימה, ואז לחצו על בדיקה."
+        : `בחרו ${count} חפצים בתמונה או ברשימה, ואז לחצו על בדיקה.`,
+    listLabel: "החפצים בתמונה",
+    picked: (count: number, of: number) => `נבחרו ${count} מתוך ${of}`,
+    pickedMark: "✓",
+    discoveredHeading: "מה גיליתם",
+  },
   /** Keyed by the `code` the server sends in `{ error: { code } }` and WebSocket `{ type: "error", code }`. */
   errors: {
     not_found: "הדף המבוקש לא נמצא.",

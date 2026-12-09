@@ -2,6 +2,7 @@ import type { PuzzleType, PuzzleView } from "../../../../shared/puzzles";
 import type { Puzzle } from "../puzzle";
 import { textPuzzle } from "./text";
 import { interactivePuzzle } from "./interactive";
+import { imageClickPuzzle } from "./image-click";
 
 /**
  * One interaction type of puzzle. To add a type (e.g. `choice`), write a definition next to
@@ -25,6 +26,7 @@ export interface PuzzleTypeDefinition {
 const registry: Partial<Record<PuzzleType, PuzzleTypeDefinition>> = {
   text: textPuzzle,
   interactive: interactivePuzzle,
+  image_click: imageClickPuzzle,
 };
 
 /** The types the server can show and check right now. */
