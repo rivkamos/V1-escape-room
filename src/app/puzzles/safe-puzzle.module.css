@@ -53,6 +53,7 @@
 }
 
 .dialFace {
+  transform: rotate(var(--dial-angle, 0deg));
   transition: transform var(--motion) var(--ease);
 }
 
@@ -175,7 +176,7 @@
 
 @keyframes dial-spin {
   to {
-    transform: rotate(-360deg);
+    transform: rotate(calc(var(--dial-angle, 0deg) - 360deg));
   }
 }
 

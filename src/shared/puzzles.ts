@@ -8,7 +8,8 @@
  * Interaction types a puzzle may have (`puzzles.interaction_type`). Each one has a server
  * definition (src/server/modules/puzzles/types/) and a client component (src/app/puzzles/).
  * - `text`: free typing of a Hebrew answer
- * - `choice`, `order`, `image_click`, `interactive` (safe, dial, keypad): later issues
+ * - `interactive`: a safe, a code of digits entered on a keypad
+ * - `choice`, `order`, `image_click`: later issues
  */
 export const PUZZLE_TYPES = ["text", "choice", "order", "image_click", "interactive"] as const;
 export type PuzzleType = (typeof PUZZLE_TYPES)[number];

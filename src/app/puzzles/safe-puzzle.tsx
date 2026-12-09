@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import type { InteractivePuzzleView } from "../../shared/puzzles";
 import { texts } from "../../texts";
 import styles from "./safe-puzzle.module.css";
@@ -12,13 +12,16 @@ const DIAL_DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 /**
  * A safe (07e): a brass door with a dial, a code display of `codeLength` places and a big keypad
  * (digits, delete, reset) with one main action, "open". Physical keyboard: digits type, Backspace
- * deletes, Escape resets, Enter opens, while the focus is anywhere in the safe. Only the server
+ * deletes, Escape resets, Enter opens, while the focus is anywhere in the safe. The dial is decoration:
+ * it turns to the last digit entered. Only the server
  * knows the code: the door opens (animation) only after its `correct` verdict. A wrong code keeps
  * the draft so it can be fixed.
  */
 export function SafePuzzle({ puzzle, submit, feedback, checking, connected, feedbackId }: PuzzleProps<InteractivePuzzleView>) {
   const { codeLength } = puzzle;
   const [code, setCode] = useState("");
+  /** The code last sent, to mark the display wrong only until the player changes it. */
+  const [sent, setSent] = useState<string | null>(null);
   const display = useRef<HTMLDivElement>(null);
   const instructionsId = useId();
   const solved = feedback === "correct";
@@ -28,8 +31,10 @@ export function SafePuzzle({ puzzle, submit, feedback, checking, connected, feed
   const lastDigit = code === "" ? 0 : Number(code[code.length - 1]);
 
   useEffect(() => {
-    // Typing works at once, like the typing puzzle field.
-    display.current?.focus();
+    // Typing works at once, like the typing puzzle field, unless the player is busy elsewhere
+    // (e.g. typing in the chat when the room moves on to the safe).
+    const active = document.activeElement;
+    if (!active || active === document.body) display.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -45,7 +50,9 @@ export function SafePuzzle({ puzzle, submit, feedback, checking, connected, feed
   }
 
   function open() {
-    if (canOpen) submit(code);
+    if (!canOpen) return;
+    setSent(code);
+    submit(code);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -74,7 +81,7 @@ export function SafePuzzle({ puzzle, submit, feedback, checking, connected, feed
       <div className={styles.door}>
         <svg className={styles.dial} viewBox="-60 -60 120 120" aria-hidden="true" focusable="false">
           <circle className={styles.dialRim} r="56" />
-          <g className={styles.dialFace} style={{ transform: `rotate(${-lastDigit * 36}deg)` }}>
+          <g className={styles.dialFace} style={{ "--dial-angle": `${-lastDigit * 36}deg` } as CSSProperties}>
             <circle className={styles.dialPlate} r="48" />
             {DIAL_DIGITS.map((d, i) => {
               const angle = (i * 36 - 90) * (Math.PI / 180);
@@ -102,7 +109,7 @@ export function SafePuzzle({ puzzle, submit, feedback, checking, connected, feed
         <div className={styles.controls}>
           <div
             ref={display}
-            className={`${styles.display} ${feedback === "wrong" ? styles.displayWrong : ""}`}
+            className={`${styles.display} ${feedback === "wrong" && code === sent ? styles.displayWrong : ""}`}
             tabIndex={0}
             aria-describedby={`${instructionsId} ${feedbackId}`}
           >

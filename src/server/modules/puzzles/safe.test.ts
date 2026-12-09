@@ -16,12 +16,11 @@ afterEach(async () => {
   await server.close();
 });
 
-async function safeRoom(fixture: { content?: Record<string, unknown>; acceptedAnswers?: unknown } = {}) {
+async function safeRoom(fixture: { acceptedAnswers?: unknown } = {}) {
   const puzzleId = await seedPuzzle(server, {
     type: "interactive",
     title: "הכספת של הגניזה",
     prompt: "מספר הספרים בתורה, ואחריו מספר השבטים",
-    content: fixture.content ?? { codeLength: 4 },
     acceptedAnswers: fixture.acceptedAnswers ?? ["0512"],
   });
   const { code } = await openRoom(server, "שרה", "browser-sarah");
@@ -47,10 +46,19 @@ it("shows the safe with the length of its code and never the code", async () => 
   });
 });
 
-it("takes the code length from the accepted code when the puzzle data does not set one", async () => {
-  const { current } = await safeRoom({ content: {}, acceptedAnswers: ["123456"] });
+it("has as many places as its code has digits", async () => {
+  const { current } = await safeRoom({ acceptedAnswers: ["123456"] });
 
   expect(current).toMatchObject({ puzzle: { type: "interactive", codeLength: 6 } });
+});
+
+it("reads a code saved as a whole number as its digits", async () => {
+  const { puzzleId, current, sarah } = await safeRoom({ acceptedAnswers: [1234] });
+  expect(current).toMatchObject({ puzzle: { codeLength: 4 } });
+
+  sarah.send({ type: "puzzle_answer", puzzleId, answer: "1234" });
+
+  expect(await sarah.next("puzzle_answer_result")).toMatchObject({ correct: true });
 });
 
 it("opens the safe for the right code, including its leading zero", async () => {
@@ -110,7 +118,7 @@ it("counts trying a code as room activity: a try at 23 hours keeps the room open
 
 it("never sends the safe's code to players, over HTTP or WebSocket", async () => {
   const secret = "90817263";
-  const puzzleId = await seedPuzzle(server, { type: "interactive", content: { codeLength: 8 }, acceptedAnswers: [secret] });
+  const puzzleId = await seedPuzzle(server, { type: "interactive", acceptedAnswers: [secret] });
   const received: unknown[] = [];
   const res = await server.request("/api/rooms", { method: "POST", body: { nickname: "שרה", browserId: "browser-sarah" } });
   const body = await res.json();

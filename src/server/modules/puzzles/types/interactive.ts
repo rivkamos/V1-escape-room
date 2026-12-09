@@ -7,12 +7,13 @@ const DIGITS = /^[0-9]+$/;
 const DEFAULT_CODE_LENGTH = 4;
 
 /**
- * A safe (07e): the player enters a code of digits on a keypad (or turns the dial) and the server checks it.
- * - `content`: `{ codeLength?: number }`, the number of digits (1-MAX_CODE_LENGTH). Public: the safe
- *   shows that many places. When missing, the length of the first accepted code.
- * - `accepted_answers`: an array of digit strings (e.g. `["0512"]`; strings, so leading zeros count).
- *   Exact comparison. Server-only, like every answer.
- * - answer: a string of exactly `codeLength` ASCII digits.
+ * A safe (07e): the player enters a code of digits on a keypad (or the keyboard), and the server checks it.
+ * - `content`: unused.
+ * - `accepted_answers`: an array of codes, each a string of 1-MAX_CODE_LENGTH digits (e.g. `["0512"]`;
+ *   strings keep leading zeros; whole numbers like `512` are read as `"512"`). Exact comparison.
+ *   The first code sets the safe's length, which is public (the safe shows that many places);
+ *   every code must have that length, since only codes of that length can be entered.
+ * - answer: a string of exactly that many ASCII digits.
  */
 export const interactivePuzzle: PuzzleTypeDefinition = {
   toPublicView(puzzle) {
@@ -27,19 +28,12 @@ export const interactivePuzzle: PuzzleTypeDefinition = {
 };
 
 function acceptedCodes(puzzle: Puzzle): string[] {
-  return Array.isArray(puzzle.acceptedAnswers)
-    ? puzzle.acceptedAnswers.filter((a): a is string => typeof a === "string" && DIGITS.test(a))
-    : [];
+  if (!Array.isArray(puzzle.acceptedAnswers)) return [];
+  return puzzle.acceptedAnswers
+    .map((a) => (typeof a === "number" && Number.isSafeInteger(a) && a >= 0 ? String(a) : a))
+    .filter((a): a is string => typeof a === "string" && DIGITS.test(a) && a.length <= MAX_CODE_LENGTH);
 }
 
 function codeLength(puzzle: Puzzle): number {
-  const content = puzzle.content as { codeLength?: unknown } | null;
-  const fromContent = content?.codeLength;
-  if (isValidLength(fromContent)) return fromContent;
-  const fromAnswer = acceptedCodes(puzzle)[0]?.length;
-  return isValidLength(fromAnswer) ? fromAnswer : DEFAULT_CODE_LENGTH;
-}
-
-function isValidLength(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= MAX_CODE_LENGTH;
+  return acceptedCodes(puzzle)[0]?.length ?? DEFAULT_CODE_LENGTH;
 }

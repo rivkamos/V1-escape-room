@@ -62,7 +62,6 @@ export const he = {
         ? `הקוד ריק, ${length} ספרות`
         : `הקוד: ${entered.split("").join(" ")} (${entered.length} מתוך ${length} ספרות)`,
     keypad: "לוח המספרים",
-    digit: (digit: string) => `ספרה ${digit}`,
     delete: "מחיקה",
     deleteLabel: "מחיקת הספרה האחרונה",
     reset: "איפוס",
