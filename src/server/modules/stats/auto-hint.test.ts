@@ -106,6 +106,20 @@ describe("automatic hint", () => {
     expect(await sarah.next()).toEqual(autoHint(second, "קטן-2", "2026-03-01T10:05:00.000Z"));
   });
 
+  it("follows the room to another puzzle when its puzzle leaves the game", async () => {
+    const first = await seedPuzzle(server, { order: 1, estimatedSeconds: 300 });
+    const second = await seedPuzzle(server, { order: 2, estimatedSeconds: 400, hints: ["קטן-2", "ב", "ג"] });
+    const { sarah } = await sarahsRoom();
+    // Fixture: the admin takes the first puzzle out of the game.
+    await server.db.query("UPDATE puzzles SET status = 'rejected' WHERE id = $1", [first]);
+
+    // At 10:02:30 the first puzzle's hint is due, but the room is now on the second: due at 10:03:20.
+    await server.clock.advance(150 * SECOND);
+    await expectNothingPushed(sarah);
+    await server.clock.advance(50 * SECOND);
+    expect(await sarah.next()).toEqual(autoHint(second, "קטן-2", "2026-03-01T10:03:20.000Z"));
+  });
+
   it("does not open after the room finished", async () => {
     const id = await seedPuzzle(server, { estimatedSeconds: 300 });
     const { sarah } = await sarahsRoom();

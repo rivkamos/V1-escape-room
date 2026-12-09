@@ -109,6 +109,13 @@ describe("GET /api/admin/stats", () => {
     });
   });
 
+  it("counts a puzzle left open for hours as the 45-minute game at most", async () => {
+    const id = await seedPuzzle(server);
+    await roomSolvesAfter(id, 20 * 3600);
+
+    expect((await stats()).puzzles[0]).toMatchObject({ samples: 1, measuredSeconds: 2700 });
+  });
+
   it("times each puzzle from the room's previous solve", async () => {
     const first = await seedPuzzle(server, { order: 1, acceptedAnswers: ["ירושלים"] });
     const second = await seedPuzzle(server, { order: 2, acceptedAnswers: ["בבל"] });

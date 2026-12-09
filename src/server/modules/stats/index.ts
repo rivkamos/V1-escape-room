@@ -32,15 +32,17 @@ export const statsModule: ModuleFactory = ({ db, clock, hub, config }) => {
   const auth = createAdminAuth(config, clock);
   const autoHints = createAutoHints({ db, clock, hub });
   let unsubscribe: (() => void) | undefined;
-  /** Table refreshes in progress (not awaited by the solve that started them; awaited by `stop`). */
-  const refreshes = new Set<Promise<void>>();
+  /**
+   * Table refreshes run one after another (an older one never overwrites a newer one), not awaited by
+   * the solve that asked for them; `stop` awaits the last.
+   */
+  let refreshes: Promise<void> = Promise.resolve();
 
   function refreshTable(): Promise<void> {
-    const work = refreshStatsTable(db, clock)
-      .catch((err) => console.error("refreshing puzzle_stats failed", err))
-      .finally(() => refreshes.delete(work));
-    refreshes.add(work);
-    return work;
+    refreshes = refreshes.then(() =>
+      refreshStatsTable(db, clock).catch((err) => console.error("refreshing puzzle_stats failed", err)),
+    );
+    return refreshes;
   }
 
   return {
@@ -71,7 +73,7 @@ export const statsModule: ModuleFactory = ({ db, clock, hub, config }) => {
     async stop() {
       unsubscribe?.();
       await autoHints.stop();
-      await Promise.all([...refreshes]);
+      await refreshes;
     },
   };
 };

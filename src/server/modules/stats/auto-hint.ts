@@ -95,8 +95,10 @@ export function createAutoHints({ db, clock, hub }: { db: pg.Pool; clock: Clock;
       return;
     }
     const puzzle = await currentPuzzle(db, roomId);
-    // The room moved on meanwhile: whatever moved it checks the room again.
-    if (!puzzle || puzzle.id !== next.puzzleId) return;
+    if (!puzzle) return;
+    // The pinned puzzle left the game (e.g. unapproved) and the room was pinned to another: schedule that one.
+    // (A solve meanwhile also lands here; checking again is harmless.)
+    if (puzzle.id !== next.puzzleId) return run(roomId);
     await openHint({ db, clock, hub }, { roomId, puzzle, level: 1, source: "auto", playerId: null });
   }
 

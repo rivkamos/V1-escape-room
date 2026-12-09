@@ -11,11 +11,18 @@ import type { PuzzleStats } from "../../../shared/stats";
 export const MIN_SAMPLES = 20;
 
 /**
+ * A sample counts at most this long (the 45-minute game): a room that left a puzzle open overnight
+ * must not push the automatic hint back for every room after it.
+ */
+export const MAX_SAMPLE_SECONDS = 45 * 60;
+
+/**
  * Every puzzle's samples and hint use, from the solve and hint events. A sample is one room's solve
  * (its `correct_answer` event) and runs from when the puzzle became the room's current one to the
  * solve: the room's previous solve, else its game start, else its creation (as `roomPosition` in
  * modules/rooms). A game start at or after the first solve (a room that solved without pressing start,
  * whose clock the solve started) counts from the room's creation instead.
+ * Each sample is capped at MAX_SAMPLE_SECONDS. With a puzzle id, only the rooms that solved it are read.
  * Hint rates are over those same solving rooms: which levels each opened on the puzzle.
  */
 const STATS_SQL = `
@@ -27,9 +34,11 @@ const STATS_SQL = `
         r.created_at) AS started_at
     FROM events e JOIN rooms r ON r.id = e.room_id
     WHERE e.type = 'correct_answer'
+      AND ($1::uuid IS NULL OR e.room_id IN (
+        SELECT room_id FROM events WHERE type = 'correct_answer' AND puzzle_id = $1))
   ), samples AS (
     SELECT s.puzzle_id,
-      EXTRACT(EPOCH FROM s.solved_at - s.started_at)::float8 AS seconds,
+      LEAST(EXTRACT(EPOCH FROM s.solved_at - s.started_at)::float8, $2) AS seconds,
       h.top_level, COALESCE(h.auto, false) AS auto
     FROM solves s
     LEFT JOIN LATERAL (
@@ -68,13 +77,13 @@ interface StatsRow {
 
 /** Statistics of every puzzle (whatever its status), in game order. */
 export async function allPuzzleStats(db: pg.Pool): Promise<PuzzleStats[]> {
-  const { rows } = await db.query<StatsRow>(STATS_SQL, [null]);
+  const { rows } = await db.query<StatsRow>(STATS_SQL, [null, MAX_SAMPLE_SECONDS]);
   return rows.map(toStats);
 }
 
 /** Statistics of one puzzle, or undefined if there is no such puzzle. */
 export async function puzzleStats(db: pg.Pool, puzzleId: string): Promise<PuzzleStats | undefined> {
-  const { rows } = await db.query<StatsRow>(STATS_SQL, [puzzleId]);
+  const { rows } = await db.query<StatsRow>(STATS_SQL, [puzzleId, MAX_SAMPLE_SECONDS]);
   return rows[0] && toStats(rows[0]);
 }
 
