@@ -43,7 +43,7 @@ export function HintPanel({
   function request(level: HintLevel) {
     const frame: HintRequestFrame = { type: "hint_request", puzzleId, level };
     send(frame);
-    requested(level);
+    requested(level, puzzleId);
     setConfirmingFor(null);
   }
 
@@ -62,7 +62,10 @@ export function HintPanel({
 
   const announcement =
     latest && latest.puzzleId === puzzleId
-      ? texts.hints.announce(texts.hints.levels[latest.level - 1]!, latest.openedBy?.nickname ?? null)
+      ? texts.hints.announce(
+          texts.hints.levels[latest.level - 1]!,
+          latest.source === "auto" ? null : (latest.openedBy?.nickname ?? texts.chat.unknownPlayer),
+        )
       : "";
 
   return (
@@ -78,7 +81,8 @@ export function HintPanel({
         {HINT_LEVELS.map((level) => {
           const hint = opened.get(level);
           const label = texts.hints.levels[level - 1];
-          const loading = pending === level;
+          // A request sent just as the connection dropped is lost: stop waiting (the rejoin re-sends the hints).
+          const loading = connected && pending === level;
           return (
             <li key={level} className={`${styles.level} ${hint ? styles.open : ""}`}>
               <h3 className={styles.levelLabel}>
@@ -93,12 +97,12 @@ export function HintPanel({
                     <bdi>{hint.text}</bdi>
                   </p>
                   <p className={styles.by}>
-                    {hint.openedBy ? (
-                      <>
-                        {texts.hints.openedBy} <bdi>{hint.openedBy.nickname}</bdi>
-                      </>
-                    ) : (
+                    {hint.source === "auto" ? (
                       texts.hints.openedAuto
+                    ) : (
+                      <>
+                        {texts.hints.openedBy} <bdi>{hint.openedBy?.nickname ?? texts.chat.unknownPlayer}</bdi>
+                      </>
                     )}
                   </p>
                 </>
