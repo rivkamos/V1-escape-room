@@ -27,11 +27,14 @@ export interface TestSocket {
 
 /**
  * Starts the real HTTP + WebSocket server (without Next.js) on a random port,
- * against the migrated test database, with a FakeClock. Truncates all tables first.
+ * against the migrated test database, with a FakeClock. Truncates all tables first, unless
+ * `keepData: true` (keeps an earlier server's rows, to test a server that restarts).
  */
-export async function startTestServer(options: { clock?: FakeClock; config?: Partial<Config> } = {}): Promise<TestServer> {
+export async function startTestServer(
+  options: { clock?: FakeClock; config?: Partial<Config>; keepData?: boolean } = {},
+): Promise<TestServer> {
   const db = new pg.Pool({ connectionString: inject("databaseUrl") });
-  await resetDatabase(db);
+  if (!options.keepData) await resetDatabase(db);
   const clock = options.clock ?? new FakeClock();
   const config: Config = {
     port: 0,

@@ -67,6 +67,13 @@ export interface ServerModule {
    * connection your module's part of the full state here (e.g. chat history, opened hints).
    */
   onRoomJoin?(conn: Connection, member: RoomMember): Promise<void> | void;
+  /**
+   * Called once before the server starts listening (e.g. catch-up work after the server slept, then
+   * schedule `clock` timers). Awaited. Timers it starts must be cancelled in `stop`.
+   */
+  start?(): Promise<void> | void;
+  /** Called when the server closes (awaited): cancel the timers `start` scheduled and finish work in progress. */
+  stop?(): Promise<void> | void;
 }
 
 export type ModuleFactory = (ctx: AppContext) => ServerModule;

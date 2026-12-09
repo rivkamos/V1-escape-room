@@ -15,6 +15,7 @@ import {
   type RoomView,
 } from "../../../shared/rooms";
 import { isOnline } from "./channels";
+import { closeIdleRooms, idleCutoff } from "./closing";
 
 /** Upper-case Latin letters without I and O, which are easy to confuse with 1 and 0. */
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -57,9 +58,12 @@ export async function createRoom({ db, clock, hub }: RoomDeps, input: PlayerInpu
  * Adds a player to the active room with `code`. A browser already in the room gets its existing
  * player back (same id and nickname), so rejoining after a disconnect is the same call.
  */
-export async function joinRoom({ db, clock, hub }: RoomDeps, code: string, input: PlayerInput): Promise<RoomEntry> {
+export async function joinRoom(deps: RoomDeps, code: string, input: PlayerInput): Promise<RoomEntry> {
+  const { db, clock, hub } = deps;
   const now = clock.now();
   const normalizedCode = normalizeRoomCode(code);
+  // Outside the transaction: the room_closed it leads to would roll the close back.
+  await closeIdleRooms(deps, normalizedCode);
   return inTransaction(db, async (client) => {
     // Locking the room row serialises joins to one room, so the cap and nickname checks hold.
     const room = await findActiveRoom(client, normalizedCode, { lock: true });
@@ -88,11 +92,14 @@ export async function joinRoom({ db, clock, hub }: RoomDeps, code: string, input
  * that browser has no player in the room. `roomId` is for the server only (it names the room's channel).
  */
 export async function getRoomEntry(
-  { db, hub }: Pick<RoomDeps, "db" | "hub">,
+  deps: RoomDeps,
   code: string,
   browserId: string,
 ): Promise<RoomEntry & { roomId: string }> {
-  const room = await findActiveRoom(db, normalizeRoomCode(code), { lock: false });
+  const { db, hub } = deps;
+  const normalizedCode = normalizeRoomCode(code);
+  await closeIdleRooms(deps, normalizedCode);
+  const room = await findActiveRoom(db, normalizedCode, { lock: false });
   const { rows } = await db.query<PlayerRow>("SELECT id, nickname FROM players WHERE room_id = $1 AND browser_id = $2", [
     room.id,
     browserId,
@@ -110,11 +117,17 @@ export async function getRoomView({ db, hub }: Pick<RoomDeps, "db" | "hub">, roo
 }
 
 /**
- * Records player activity in a room: sets `last_activity_at`, which the 24h close (issue #14) reads.
- * Every handler of a player action calls it (join, answer, hint, chat message...).
+ * Records player activity in a room: sets `last_activity_at`, which the 24h close (./closing.ts) reads.
+ * Every handler of a player action calls it (join, answer, hint, chat message...), before it changes
+ * anything. Throws `room_closed` when the room is closed or already idle for 24 hours (the next sweep
+ * closes it and tells its players), so activity never brings a closed room back.
  */
 export async function touchRoom(db: Queryable, clock: Clock, roomId: string): Promise<void> {
-  await db.query("UPDATE rooms SET last_activity_at = $2 WHERE id = $1", [roomId, clock.now()]);
+  const { rowCount } = await db.query(
+    "UPDATE rooms SET last_activity_at = $2 WHERE id = $1 AND status <> 'closed' AND last_activity_at > $3",
+    [roomId, clock.now(), idleCutoff(clock)],
+  );
+  if (!rowCount) throw new AppError(410, "room_closed");
 }
 
 /** Codes are stored upper case; players may type them in any case and with stray spaces. */

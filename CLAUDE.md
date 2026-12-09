@@ -70,6 +70,9 @@ The browser joins over HTTP (`POST /api/rooms`, `.../join`), then opens `/ws` an
 | `room_join { code, browserId }` | client → server | Enter the room (a browser that already joined over HTTP). Errors: `not_in_room`, `room_not_found`, `room_closed`, `bad_request`, `invalid_browser_id`. |
 | `room_state { room, player }` | server → that connection | Full state (`RoomEntry`), on every join and rejoin. |
 | `room_updated { room }` | server → the whole room | The `RoomView` changed: a player came online or went offline, and later progress. |
+| `room_closed` | server → the whole room | The room closed after 24 hours without activity. Its connections are out of the room from then on (`requireRoomMember` throws `not_in_room`); `useRoom` shows the `room_closed` error. |
+
+**24h close** (`modules/rooms/closing.ts`): a room with no activity for 24 hours or more (`rooms.last_activity_at`, by the injected clock) gets status `closed`, which frees its code. The server sleeps on Render's free plan, so the DB decides, not a timer: every lookup of a code (HTTP join, GET, `room_join`) closes a stale room first, a sweep runs at startup, and then the next sweep is scheduled for when the oldest active room falls due. Joining, getting or entering a closed room fails with `room_closed` (HTTP 410).
 
 `PlayerView.online` is true while the player has an open connection in the room. A player who leaves or disconnects stays in `players`, with `online: false`, and the room carries on without them. Reconnecting with the same browser id brings back the same player id and nickname.
 
@@ -89,7 +92,8 @@ ws: {
 ```
 
 - `publishToRoom(hub, roomId, msg, { except? })`, `sendToPlayer(hub, playerId, msg)`, `roomMember(conn)` (or undefined), `requireRoomMember(conn)` → `{ roomId, playerId, code }`.
-- `touchRoom(db, clock, roomId)` sets `rooms.last_activity_at`. Call it in every handler of a player action.
+- **Rule: every handler of a player action calls `touchRoom(db, clock, roomId)`** (answer, wrong attempt, hint request, chat message, ...). It sets `rooms.last_activity_at`, the only thing that keeps a room from closing after 24 hours. Call it before the handler changes anything: it throws `room_closed` (sent as the WS error) when the room is closed or already idle for 24 hours, so activity never revives a closed room. A handler that forgets it lets an active room close mid-game. Server-initiated work (automatic hints, timers) is not player activity: do not touch the room there. Test it the way `rooms/closing.test.ts` does: act at 23h, then check the room is still open 23h later.
+- **Module lifecycle**: a `ServerModule` may define `start()` (awaited before the server listens, e.g. catch-up work after sleep and scheduling `clock` timers) and `stop()` (awaited on close: cancel those timers and finish work in progress).
 - **Full state on (re)connect for your module**: add `onRoomJoin(conn, member)` to your `ServerModule` and `conn.send(...)` your snapshot (e.g. chat history, opened hints). It runs right after `room_state`, on every join and rejoin.
 - In the browser, `useRoom(code, onMessage)` gives `{ connection, send }`. `onMessage` sees every frame, so your screen can handle its own types.
 
@@ -127,7 +131,7 @@ To show that a message did *not* reach a room, make something happen there after
 Tests go through the public seam only: HTTP `/api/*` and the `/ws` WebSocket. They run against a real Postgres with a fake clock. Do not unit-test internals or mock the database. Put tests next to the module: `src/server/modules/<module>/<topic>.test.ts`. Tests of shared server plumbing (router, WS dispatch) sit next to it (`src/server/http/`), still going through HTTP/WS. The only non-seam test is `test/support/fake-clock.test.ts`, which tests the test infrastructure itself.
 
 - `npm test` starts an embedded Postgres (real binaries via `embedded-postgres`, data in `.pg-test-data/`), creates `escape_room_test`, runs all migrations, and stops it at the end. Set `DATABASE_URL_TEST` to use your own Postgres instead. It gets truncated.
-- Test files run one at a time (shared DB). `startTestServer()` truncates every table, so each test starts empty.
+- Test files run one at a time (shared DB). `startTestServer()` truncates every table, so each test starts empty. To test a server restart, `await server.close()` and start another with `{ clock: server.clock, keepData: true }`.
 
 ```ts
 import { afterEach, beforeEach, expect, it } from "vitest";

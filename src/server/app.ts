@@ -67,13 +67,16 @@ export function createApp(deps: AppDeps) {
   return {
     ctx,
     server,
-    listen(port: number, host?: string): Promise<AddressInfo> {
+    /** Starts every module (awaits each `start`), then listens. */
+    async listen(port: number, host?: string): Promise<AddressInfo> {
+      for (const m of modules) await m.start?.();
       return new Promise((resolve, reject) => {
         server.once("error", reject);
         server.listen(port, host, () => resolve(server.address() as AddressInfo));
       });
     },
     async close(): Promise<void> {
+      for (const m of modules) await m.stop?.();
       // Waits for every connection's onDisconnect, so the caller can safely close the database.
       await ws.close();
       const closed = new Promise<void>((resolve, reject) => server.close((err) => (err ? reject(err) : resolve())));

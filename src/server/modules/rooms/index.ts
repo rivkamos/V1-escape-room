@@ -2,6 +2,7 @@ import type { ModuleFactory } from "../../module";
 import type { Connection } from "../../ws/hub";
 import type { RoomStateFrame, RoomUpdatedFrame, RoomView } from "../../../shared/rooms";
 import { enterRoom, exitRoom, isOnline, publishToRoom, roomMember } from "./channels";
+import { startClosingSweeps, type ClosingSweeps } from "./closing";
 import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
@@ -19,11 +20,15 @@ export { touchRoom } from "./service";
  * WebSocket (after joining over HTTP):
  * - `room_join` `{ code, browserId }` → `room_state` (full state) to this connection; `room_updated` to the rest of the room
  * - when a player's last connection closes → `room_updated` to the room (the player is now offline)
+ * - 24 hours after the last activity (see ./closing.ts) → `room_closed` to the room, whose connections leave it
+ *
+ * Errors: joining, getting or `room_join` of a closed room → 410 / error `room_closed`.
  *
  * Wire types: src/shared/rooms.ts. Server push for other modules: ./channels.ts.
  */
 export const roomsModule: ModuleFactory = (ctx) => {
   const { db, hub } = ctx;
+  let sweeps: ClosingSweeps | undefined;
 
   /** Tells everyone in the room (but `except`) the room's current view. */
   async function publishRoomUpdated(roomId: string, options: { except?: Connection } = {}): Promise<RoomView> {
@@ -69,17 +74,24 @@ export const roomsModule: ModuleFactory = (ctx) => {
         const { code, browserId } = parseRoomJoin(message);
         const entry = await getRoomEntry(ctx, code, browserId);
         const member = { roomId: entry.roomId, playerId: entry.player.id, code: entry.room.code };
+        // Before entering: throws room_closed if a sweep closed the room since the lookup.
+        await touchRoom(db, ctx.clock, member.roomId);
         // Joining the room this connection is already in must not flash the player offline.
         if (roomMember(conn)?.playerId !== member.playerId) {
           await leaveRoom(conn);
           enterRoom(hub, conn, member);
         }
-        await touchRoom(db, ctx.clock, member.roomId);
         const room = await publishRoomUpdated(member.roomId, { except: conn });
         const frame: RoomStateFrame = { type: "room_state", room, player: { ...entry.player, online: true } };
         conn.send(frame);
         await ctx.roomJoined(conn, member);
       },
+    },
+    async start() {
+      sweeps = await startClosingSweeps(ctx);
+    },
+    async stop() {
+      await sweeps?.stop();
     },
     async onDisconnect(conn) {
       await leaveRoom(conn);
