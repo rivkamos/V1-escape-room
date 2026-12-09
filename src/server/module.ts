@@ -32,7 +32,10 @@ export interface ApiRequest {
   /** Values of `:name` segments in the route path. */
   params: Record<string, string>;
   query: URLSearchParams;
-  /** Parsed JSON body, or undefined when there is none. Validate before use. */
+  /**
+   * Parsed JSON body, or undefined when there is none. Validate before use. For a route with
+   * `rawBody`: the bytes as a Buffer instead (undefined when empty).
+   */
   body: unknown;
   headers: IncomingHttpHeaders;
 }
@@ -42,6 +45,8 @@ export interface ApiResponse {
   status?: number;
   /** Serialised as JSON. Omit for an empty body. */
   body?: unknown;
+  /** Sent as is instead of `body` (e.g. an image), with `headers` added to the response. */
+  file?: { contentType: string; data: Buffer; headers?: Record<string, string> };
 }
 
 export interface Route {
@@ -49,6 +54,11 @@ export interface Route {
   /** Full path starting with `/api/`, e.g. `/api/rooms/:code/join`. */
   path: string;
   handler(req: ApiRequest): Promise<ApiResponse> | ApiResponse;
+  /**
+   * Take the body as raw bytes (a Buffer in `req.body`, not parsed as JSON), up to `maxBytes`
+   * (more: `body_too_large`, 413). Without it a route takes JSON up to 1 MB.
+   */
+  rawBody?: { maxBytes: number };
 }
 
 export type { WsMessage } from "../shared/protocol";

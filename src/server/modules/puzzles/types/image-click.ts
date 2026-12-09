@@ -72,7 +72,7 @@ export const imageClickPuzzle: PuzzleTypeDefinition = {
 
 /** A same-origin absolute path to an image: no scheme, no host, no `..`, no quotes or brackets. */
 const LOCAL_IMAGE =
-  /^\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:svg|png|jpe?g|webp)$/i;
+  /^\/(?:[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.(?:svg|png|jpe?g|webp|avif)$/i;
 
 function localImage(value: unknown): string | undefined {
   return typeof value === "string" && LOCAL_IMAGE.test(value) ? value : undefined;
