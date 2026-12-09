@@ -2,6 +2,7 @@ import type pg from "pg";
 import type { Clock } from "../../clock";
 import { inTransaction } from "../../db/transaction";
 import { AppError } from "../../errors";
+import { roomMoved } from "./moves";
 
 /**
  * Where a room is in the game (issue #5): its current puzzle and the puzzles it has solved.
@@ -96,6 +97,7 @@ export async function roomSolves(db: Queryable, roomId: string): Promise<Solve[]
  * first one solves and the others get `already_solved`; the room advances exactly once.
  * A solve in a room nobody started starts its game clock (./game-clock.ts), so a finished room always
  * has a start and a total time.
+ * Once committed, a solve signals `roomMoved` (./moves.ts).
  */
 export async function solvePuzzle(
   db: pg.Pool,
@@ -104,7 +106,7 @@ export async function solvePuzzle(
 ): Promise<SolveOutcome> {
   const { roomId, playerId, puzzleId, gameOrder } = input;
   const now = clock.now();
-  return inTransaction(db, async (client) => {
+  const outcome = await inTransaction<SolveOutcome>(db, async (client) => {
     const { rows } = await client.query<{ current_puzzle_id: string | null; status: string }>(
       "SELECT current_puzzle_id, status FROM rooms WHERE id = $1 FOR UPDATE",
       [roomId],
@@ -138,4 +140,7 @@ export async function solvePuzzle(
       nextPuzzleId,
     };
   });
+  // After the commit, so listeners (the automatic hint, #8) read the room's new position.
+  if (outcome.kind === "solved") await roomMoved(db, roomId);
+  return outcome;
 }

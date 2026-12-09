@@ -12,6 +12,8 @@ export { touchRoom } from "./service";
 export { pinCurrentPuzzle, roomPosition, roomSolves, solvePuzzle } from "./progress";
 export type { RoomPosition, Solve, SolveOutcome } from "./progress";
 export { gameClockView } from "./game-clock";
+export { onRoomMoved } from "./moves";
+export { idleCutoff } from "./closing";
 
 /**
  * Rooms and game engine: create/join room, players, reconnect, progression, game clock, 24h closing.
