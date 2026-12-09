@@ -122,7 +122,10 @@ describe("creating and editing", () => {
     const { id } = await create();
     await admin(`/api/admin/puzzles/${id}/reject`, { method: "POST" });
 
-    const res = await admin(`/api/admin/puzzles/${id}`, { method: "PUT", body: TRIBES });
+    const res = await admin(`/api/admin/puzzles/${id}`, {
+      method: "PUT",
+      body: { ...TRIBES, sources: "במדבר לב, לג" },
+    });
     expect(await res.json()).toMatchObject({ puzzle: { status: "draft" } });
   });
 
@@ -184,7 +187,11 @@ describe("approval", () => {
     await ws.next("puzzle_current");
 
     ws.send({ type: "puzzle_answer", puzzleId: id, answer: "שֵׁבֶט מְנַשֶּׁה" });
-    expect(await ws.next("puzzle_answer_result")).toEqual({ type: "puzzle_answer_result", puzzleId: id, correct: true });
+    expect(await ws.next("puzzle_answer_result")).toEqual({
+      type: "puzzle_answer_result",
+      puzzleId: id,
+      correct: true,
+    });
   });
 
   it("refuses to approve a puzzle without all three hints", async () => {
@@ -235,7 +242,11 @@ describe("validation on save", () => {
 
   it("refuses type data that is not a JSON object", async () => {
     for (const content of [null, [], "טקסט", 3]) {
-      expect({ content, ...(await save({ content })) }).toEqual({ content, status: 400, code: "invalid_puzzle_content" });
+      expect({ content, ...(await save({ content })) }).toEqual({
+        content,
+        status: 400,
+        code: "invalid_puzzle_content",
+      });
     }
   });
 
@@ -271,19 +282,33 @@ describe("validation on save", () => {
     expect(puzzles).toEqual([]);
   });
 
-  it("accepts a puzzle of a type still being built, as JSON, and says it cannot be played yet", async () => {
-    const choice = {
-      ...TRIBES,
-      type: "interactive",
-      content: { dial: { digits: 4 } },
-      acceptedAnswers: { code: "1948" },
-    };
-    const puzzle = await create(choice);
+  it("accepts a safe puzzle with codes of digits, all of one length, and refuses anything else", async () => {
+    const safe = { ...TRIBES, type: "interactive", acceptedAnswers: ["0512", "1948"] };
+    expect(await create(safe)).toMatchObject({ ...safe, status: "draft", playable: true });
 
-    expect(puzzle).toMatchObject({ ...choice, status: "draft", playable: false });
-    expect((await save({ type: "interactive", content: [] })).code).toBe("invalid_puzzle_content");
-    expect((await save({ type: "interactive", acceptedAnswers: null })).code).toBe("invalid_accepted_answers");
-    expect((await save({ type: "interactive", acceptedAnswers: [] })).code).toBe("invalid_accepted_answers");
+    for (const acceptedAnswers of [[], ["12a4"], ["0512", "123"], [512], ["1".repeat(13)], "0512"]) {
+      expect({ acceptedAnswers, ...(await save({ type: "interactive", acceptedAnswers })) }).toEqual({
+        acceptedAnswers,
+        status: 400,
+        code: "invalid_accepted_answers",
+      });
+    }
+  });
+
+  // Only while a type has no server definition yet (image_click, choice and order are being built).
+  it("accepts a puzzle of a type still being built, as JSON, and says it cannot be played yet", async () => {
+    const hotspots = {
+      ...TRIBES,
+      type: "image_click",
+      content: { hotspots: [{ id: "jar", x: 10, y: 20 }] },
+      acceptedAnswers: { hotspot: "jar" },
+    };
+    const puzzle = await create(hotspots);
+
+    expect(puzzle).toMatchObject({ ...hotspots, status: "draft", playable: false });
+    expect((await save({ type: "image_click", content: [] })).code).toBe("invalid_puzzle_content");
+    expect((await save({ type: "image_click", acceptedAnswers: null })).code).toBe("invalid_accepted_answers");
+    expect((await save({ type: "image_click", acceptedAnswers: [] })).code).toBe("invalid_accepted_answers");
   });
 });
 

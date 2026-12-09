@@ -50,7 +50,11 @@ describe("with an admin password", () => {
     const id = await seedPuzzle(server, { acceptedAnswers: ["סוד-של-מנהלת"] });
     const forged = `${Date.parse("2026-03-02T10:00:00.000Z")}.${"A".repeat(43)}`;
 
-    const attempts: Record<string, string>[] = [{}, { authorization: "Bearer nonsense" }, { authorization: `Bearer ${forged}` }];
+    const attempts: Record<string, string>[] = [
+      {},
+      { authorization: "Bearer nonsense" },
+      { authorization: `Bearer ${forged}` },
+    ];
     for (const headers of attempts) {
       for (const { method, path, body } of adminEndpoints(id)) {
         const res = await server.request(path, { method, body, headers });

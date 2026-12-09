@@ -7,7 +7,16 @@ import { PUZZLE_TYPES, type PuzzleType } from "../../shared/puzzles";
 import { errorText, texts } from "../../texts";
 import styles from "./admin.module.css";
 import { StatusBadge } from "./status-badge";
-import { emptyDraft, firstMissingHint, hasOwnEditor, toDraft, toInput, withType, type Draft, type DraftField } from "./draft";
+import {
+  emptyDraft,
+  firstMissingHint,
+  hasOwnEditor,
+  toDraft,
+  toInput,
+  withType,
+  type Draft,
+  type DraftField,
+} from "./draft";
 
 /** Server error codes that point at one field: shown under it, and it gets the focus. */
 const SERVER_ERROR_FIELD: Record<string, DraftField> = {
@@ -162,7 +171,13 @@ export function PuzzleEditor({
   };
 
   return (
-    <form ref={form} className={`panel ${styles.editor}`} onSubmit={onSubmit} noValidate aria-labelledby="editor-heading">
+    <form
+      ref={form}
+      className={`panel ${styles.editor}`}
+      onSubmit={onSubmit}
+      noValidate
+      aria-labelledby="editor-heading"
+    >
       <div className={styles.toolbar}>
         <h2 id="editor-heading">{puzzle ? t.editorEdit : t.editorNew}</h2>
         {puzzle && (
@@ -214,11 +229,35 @@ export function PuzzleEditor({
       {field("prompt", t.fields.prompt, text("prompt", { rows: 4 }))}
 
       {ownEditor ? (
-        field("answersText", t.fields.answersText, text("answersText", { rows: 4, hint: true }), t.fields.answersTextHint)
+        draft.type === "interactive" ? (
+          field(
+            "answersText",
+            t.fields.answersCodes,
+            text("answersText", { rows: 3, hint: true, ltr: true }),
+            t.fields.answersCodesHint,
+          )
+        ) : (
+          field(
+            "answersText",
+            t.fields.answersText,
+            text("answersText", { rows: 4, hint: true }),
+            t.fields.answersTextHint,
+          )
+        )
       ) : (
         <>
-          {field("contentJson", t.fields.content, text("contentJson", { rows: 6, hint: true, ltr: true }), t.fields.contentHint)}
-          {field("answersJson", t.fields.answersJson, text("answersJson", { rows: 4, hint: true, ltr: true }), t.fields.answersJsonHint)}
+          {field(
+            "contentJson",
+            t.fields.content,
+            text("contentJson", { rows: 6, hint: true, ltr: true }),
+            t.fields.contentHint,
+          )}
+          {field(
+            "answersJson",
+            t.fields.answersJson,
+            text("answersJson", { rows: 4, hint: true, ltr: true }),
+            t.fields.answersJsonHint,
+          )}
         </>
       )}
 

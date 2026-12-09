@@ -109,7 +109,12 @@ export async function approvePuzzle(
   }
 }
 
-export async function setStatus(db: pg.Pool, id: string, status: PuzzleStatus, at: Date): Promise<AdminPuzzle | undefined> {
+export async function setStatus(
+  db: pg.Pool,
+  id: string,
+  status: PuzzleStatus,
+  at: Date,
+): Promise<AdminPuzzle | undefined> {
   const { rows } = await db.query<PuzzleRow>(
     "UPDATE puzzles SET status = $2, updated_at = $3 WHERE id = $1 RETURNING *",
     [id, status, at],

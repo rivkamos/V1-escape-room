@@ -29,9 +29,12 @@ export interface Draft {
 
 export type DraftField = Exclude<keyof Draft, "isExitPuzzle">;
 
-/** Types whose editor is a form of their own; every other type is edited as JSON. */
+/**
+ * Types whose editor is a form of their own: accepted answers one per line, no type data (text:
+ * spellings; interactive, the safe: codes of digits). Every other type is edited as JSON.
+ */
 export function hasOwnEditor(type: PuzzleType): boolean {
-  return type === "text";
+  return type === "text" || type === "interactive";
 }
 
 export function emptyDraft(): Draft {
@@ -85,7 +88,8 @@ export function withType(draft: Draft, type: PuzzleType): Draft {
   return { ...draft, type, answersJson: JSON.stringify(answerLines(draft.answersText), null, 2) };
 }
 
-export type DraftResult = { ok: true; input: AdminPuzzleInput } | { ok: false; errors: Partial<Record<DraftField, string>> };
+export type DraftResult =
+  { ok: true; input: AdminPuzzleInput } | { ok: false; errors: Partial<Record<DraftField, string>> };
 
 export function toInput(draft: Draft): DraftResult {
   const e = texts.admin.errors;

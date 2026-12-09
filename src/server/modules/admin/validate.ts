@@ -9,8 +9,20 @@ import { implementedTypes, puzzleType } from "../puzzles/types";
  */
 export function parsePuzzleInput(body: unknown): AdminPuzzleInput {
   if (!isObject(body)) throw invalid();
-  const { zone, order, type, title, prompt, content, acceptedAnswers, hints, estimatedSeconds, explanation, sources, isExitPuzzle } =
-    body;
+  const {
+    zone,
+    order,
+    type,
+    title,
+    prompt,
+    content,
+    acceptedAnswers,
+    hints,
+    estimatedSeconds,
+    explanation,
+    sources,
+    isExitPuzzle,
+  } = body;
   const L = ADMIN_LIMITS;
   if (!isInt(zone) || zone < L.zoneMin || zone > L.zoneMax) throw invalid();
   if (!isInt(order) || order < 0 || order > L.orderMax) throw invalid();
