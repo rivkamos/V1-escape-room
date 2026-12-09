@@ -1,43 +1,71 @@
 /*
- * Global theme: a torch-lit genizah cave. Desktop only, Hebrew, right to left.
- * Use the variables below in every screen, and logical properties only
- * (margin-inline-start, padding-inline, inset-inline-end, text-align: start),
+ * Global theme: "Geniza / Cinematic Heritage" (see the Design section of CLAUDE.md and
+ * geniza-design-kit/). Desktop only, Hebrew, right to left.
+ * Use the variables below in every screen and never hard-code colours elsewhere. Use logical
+ * properties only (margin-inline-start, padding-inline, inset-inline-end, text-align: start),
  * never left/right, so the layout stays correct in RTL.
  */
 :root {
-  /* palette */
-  --color-bg: #1d1712; /* cave darkness */
-  --color-surface: rgba(43, 33, 25, 0.88); /* stone panel over an illustration */
-  --color-surface-raised: #3a2c20;
-  --color-border: #5c4630;
-  --color-fg: #f3e9d8; /* parchment text */
-  --color-muted: #b4a286;
-  --color-accent: #c8963e; /* torch gold */
-  --color-accent-strong: #e2b25a;
-  --color-on-accent: #1d1712;
-  --color-success: #8fb36a; /* olive */
-  --color-danger: #d9775c; /* clay red */
-  --color-focus: #ffd27a;
+  /* palette (contrast against --color-surface #242f33 in brackets; AA needs 4.5 for text, 3 for UI parts) */
+  --color-bg: #101619; /* base: cave darkness */
+  --color-surface: #242f33; /* panels: solid, not glassy */
+  --color-surface-raised: #2e3b40; /* items inside a panel (chat messages, list rows), hover */
+  --color-surface-sunken: #171f22; /* input fields, pressed secondary buttons */
+  --color-border: #3e4c51; /* thin decorative frame */
+  --color-border-strong: #8a8473; /* outlines of inputs and secondary buttons [3.7; 4.5 on inputs] */
+  --color-fg: #f2e5cb; /* parchment text [11.0] */
+  --color-muted: #bfb39c; /* secondary text [6.6] */
+  --color-accent: #c9a45d; /* gold: the primary action [5.9 as text] */
+  --color-accent-strong: #d9b872; /* gold hover, headings */
+  --color-accent-pressed: #b8924c; /* gold active */
+  --color-on-accent: #101619; /* text on gold [7.8] */
+  --color-success: #426c60; /* emerald: backgrounds/borders only, never small text [2.3] */
+  --color-success-text: #8fc5b2; /* success as text [7.1] */
+  --color-warning: #a75b45; /* clay: backgrounds/borders only, never small text [2.8] */
+  --color-error-text: #f2a39a; /* errors as text [6.9] */
+  --color-danger: var(--color-error-text); /* older name, kept: error text */
+  --color-amber: #e3a653; /* timer emphasis under 5 minutes [6.4] */
+  --color-focus: #e8c77e; /* 2px focus ring [8.4 on surface, 11.2 on bg] */
 
-  /* typography: system fonts that cover Hebrew well on Windows and macOS */
-  --font-body: "Segoe UI", "Arial Hebrew", "Noto Sans Hebrew", Arial, sans-serif;
-  --font-display: "Frank Ruehl CLM", "Noto Serif Hebrew", "David", "Times New Roman", serif;
-  --font-size-base: 1.125rem; /* Hebrew reads better a little larger */
-  --line-height: 1.65;
+  /* typography: Heebo (UI) and Frank Ruhl Libre (headings), self-hosted by next/font in layout.tsx */
+  --font-body: var(--font-heebo, Heebo), Arial, "Segoe UI", sans-serif;
+  --font-display: var(--font-frank-ruhl, "Frank Ruhl Libre"), Georgia, "Times New Roman", serif;
+  --font-size-base: 1.125rem; /* body 18px */
+  --font-size-label: 1rem; /* labels 16px */
+  --font-size-small: 0.9375rem; /* secondary notes 15px: the smallest text */
+  --font-size-title: 4rem; /* opening title 64px */
+  --font-size-h1: 2.5rem; /* screen heading 40px */
+  --font-size-zone-title: 2.25rem; /* 36px */
+  --font-size-h2: 1.75rem; /* panel / puzzle title 28px */
+  --font-size-timer: 2rem; /* 32px, with font-variant-numeric: tabular-nums */
+  --line-height: 1.6;
 
-  /* shape */
+  /* shape and size */
   --radius: 10px;
   --radius-small: 6px;
-  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
-  --space-1: 0.5rem;
-  --space-2: 1rem;
-  --space-3: 1.5rem;
-  --space-4: 2rem;
-  --space-6: 4rem;
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7); /* text straight on an illustration */
+  --control-min: 44px; /* smallest click target, both sides */
+  --control-height: 52px; /* buttons and inputs */
+  --focus-ring: 2px solid var(--color-focus);
+
+  /* spacing on an 8px grid (--space-half and --space-1-5 fill in 4 and 12) */
+  --space-half: 0.25rem; /* 4 */
+  --space-1: 0.5rem; /* 8 */
+  --space-1-5: 0.75rem; /* 12 */
+  --space-2: 1rem; /* 16 */
+  --space-3: 1.5rem; /* 24 */
+  --space-4: 2rem; /* 32 */
+  --space-6: 3rem; /* 48 */
+
+  /* motion: components 150-250ms, zone transitions up to 900ms; both 0 under reduced motion */
+  --motion: 180ms;
+  --motion-zone: 800ms;
+  --ease: cubic-bezier(0.2, 0, 0.2, 1);
 
   /* scene: set `--scene-image: url(...)` on a `.scene` (or on body) to show another illustration */
   --scene-image: url("/backgrounds/cave-entrance.svg");
-  --scene-shade: linear-gradient(rgba(20, 14, 10, 0.55), rgba(20, 14, 10, 0.78));
+  --scene-shade: linear-gradient(rgba(16, 22, 25, 0.45), rgba(16, 22, 25, 0.8));
 
   /* short aliases kept for screens written before the theme */
   --bg: var(--color-bg);
@@ -46,6 +74,22 @@
   --muted: var(--color-muted);
 
   color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0ms;
+    --motion-zone: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 * {
@@ -69,6 +113,7 @@ body {
   text-align: start;
 }
 
+/* No artificial letter-spacing in Hebrew. */
 h1,
 h2,
 h3 {
@@ -76,20 +121,30 @@ h3 {
   font-weight: 700;
   line-height: 1.25;
   color: var(--color-accent-strong);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
 }
 
 h1 {
-  font-size: 3rem;
+  font-size: var(--font-size-h1);
+  margin-block: 0 var(--space-2);
+  text-shadow: var(--text-shadow);
+}
+
+h2 {
+  font-size: var(--font-size-h2);
   margin-block: 0 var(--space-2);
 }
 
 a {
   color: var(--color-accent-strong);
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  color: var(--color-fg);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-focus);
+  outline: var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -97,6 +152,16 @@ a {
 .ltr {
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+/* Hidden on screen, still read by screen readers. */
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* A screen showing a specific illustration: <div className="scene" style={{ "--scene-image": `url(${url})` }}> */
@@ -108,7 +173,7 @@ body,
   background-position: center;
 }
 
-/* A stone panel for forms, puzzles and chat over an illustration */
+/* A panel for forms, puzzles and chat over an illustration: solid surface, thin frame, no blur. */
 .panel {
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -117,31 +182,24 @@ body,
   padding: var(--space-3);
 }
 
+/* Bar with the always-available controls (sound), on the inline end: the left in RTL. */
 .site-header {
-  position: fixed;
-  inset-block-start: var(--space-2);
-  inset-inline-end: var(--space-2);
-  z-index: 10;
   display: flex;
+  justify-content: flex-end;
   gap: var(--space-1);
+  padding-block: var(--space-2) 0;
+  padding-inline: var(--space-4);
 }
 
 .mute-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  font-size: 1rem;
-  padding-block: 0.5rem;
-  padding-inline: 0.9rem;
+  min-block-size: var(--control-min);
+  font-size: var(--font-size-label);
+  padding-inline: var(--space-2);
   border-radius: 999px;
   background: var(--color-surface);
-  border: 2px solid var(--color-accent);
-  color: var(--color-fg);
-  box-shadow: var(--shadow);
 }
 
 .mute-toggle[aria-pressed="true"] {
-  border-color: var(--color-muted);
   color: var(--color-muted);
 }
 
@@ -149,7 +207,7 @@ main {
   max-width: 960px;
   margin-block: 0;
   margin-inline: auto;
-  padding-block: var(--space-6);
+  padding-block: var(--space-4) var(--space-6);
   padding-inline: var(--space-4);
   text-align: center;
 }
@@ -161,30 +219,69 @@ main {
   margin-block-start: var(--space-4);
 }
 
-button {
+/*
+ * Buttons. The default is secondary (outlined); class "primary" is the one main action of a
+ * screen (gold, dark text). Class "button" gives a link the same look. States: hover, active,
+ * focus-visible (global ring), disabled, and loading: aria-busy="true" keeps the size, adds a
+ * spinner and blocks clicks (pair it with disabled).
+ */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-height);
+  min-inline-size: var(--control-min);
   font: inherit;
-  font-size: 1.25rem;
-  padding-block: 0.75rem;
-  padding-inline: 1.5rem;
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  line-height: 1.2;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
   border-radius: var(--radius-small);
-  border: 1px solid var(--color-accent);
-  background: rgba(29, 23, 18, 0.7);
+  border: 1px solid var(--color-border-strong);
+  background: transparent;
   color: var(--color-fg);
+  text-decoration: none;
   cursor: pointer;
-  transition: background-color 0.15s, border-color 0.15s;
+  transition:
+    background-color var(--motion) var(--ease),
+    border-color var(--motion) var(--ease),
+    color var(--motion) var(--ease);
 }
 
-button:hover {
-  border-color: var(--color-accent-strong);
+button:hover:not(:disabled),
+.button:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+  color: var(--color-fg);
 }
 
-button.primary {
+button:active:not(:disabled),
+.button:active {
+  background: var(--color-surface-sunken);
+}
+
+button.primary,
+.button.primary {
   background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: 700;
+}
+
+button.primary:hover:not(:disabled),
+.button.primary:hover {
+  background: var(--color-accent-strong);
+  border-color: var(--color-accent-strong);
   color: var(--color-on-accent);
 }
 
-button.primary:hover {
-  background: var(--color-accent-strong);
+button.primary:active:not(:disabled),
+.button.primary:active {
+  background: var(--color-accent-pressed);
+  border-color: var(--color-accent-pressed);
 }
 
 button:disabled {
@@ -192,21 +289,103 @@ button:disabled {
   cursor: not-allowed;
 }
 
+button[aria-busy="true"] {
+  opacity: 0.85;
+  cursor: progress;
+}
+
+button[aria-busy="true"]::after {
+  content: "";
+  inline-size: 1em;
+  block-size: 1em;
+  border: 2px solid currentColor;
+  border-block-start-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Inputs: 52px high, sunken, a visible outline; aria-invalid="true" marks a field with an error. */
 input,
 textarea,
 select {
   font: inherit;
   color: var(--color-fg);
-  background: rgba(20, 14, 10, 0.75);
-  border: 1px solid var(--color-border);
+  background: var(--color-surface-sunken);
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-small);
-  padding-block: 0.6rem;
-  padding-inline: 0.8rem;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1-5);
   text-align: start;
+  transition: border-color var(--motion) var(--ease);
 }
 
+input,
+select {
+  min-block-size: var(--control-height);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+input:hover,
+textarea:hover,
+select:hover {
+  border-color: var(--color-accent);
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  border-color: var(--color-focus);
+  outline-offset: 0;
+}
+
+input[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+  border-color: var(--color-error-text);
+}
+
+/* Error and success messages: coloured text, always with words (never colour alone). */
+.error-text {
+  color: var(--color-error-text);
+}
+
+.success-text {
+  color: var(--color-success-text);
+}
+
+/* Connection line (src/app/connection-status.tsx): a dot plus words. */
 .status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   margin-block-start: var(--space-6);
   color: var(--color-muted);
-  font-size: 0.9rem;
+  font-size: var(--font-size-small);
+}
+
+.status::before {
+  content: "";
+  inline-size: 0.6em;
+  block-size: 0.6em;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+}
+
+.status[data-status="connected"]::before {
+  background: var(--color-success-text);
+  border-color: var(--color-success-text);
+}
+
+.status[data-status="disconnected"] {
+  color: var(--color-error-text);
 }

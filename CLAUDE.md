@@ -23,7 +23,7 @@ server.ts                  entry: one Node process serves Next, /api/* and /ws o
 migrations/NNNN_name.sql   forward-only SQL migrations
 scripts/migrate.ts         migration CLI
 src/app/                   Next.js App Router pages (client UI)
-src/app/globals.css        theme: CSS variables (--color-*, --font-*, --space-*), .panel, .scene, .ltr
+src/app/globals.css        theme (Geniza): CSS variables (--color-*, --font-*, --space-*, --control-*, --motion), button/.primary/.button, .panel, .scene, .ltr, .visually-hidden, .error-text
 src/client/                browser-side helpers (socket.ts: open /ws, reconnecting; use-room.ts: live room state; sound.ts: play("correct"); mute.ts: sound-off preference)
 public/backgrounds/        hand-authored SVG illustrations (cave entrance + 5 zones, no human figures)
 src/shared/protocol.ts     wire types shared by server and browser (WsMessage, WS_PATH)
@@ -125,6 +125,19 @@ To show that a message did *not* reach a room, make something happen there after
 - **WS frames**: JSON `{ type: string, ... }` in both directions.
 - **RTL / desktop**: `<html lang="he" dir="rtl">` is set in `src/app/layout.tsx`. Use logical CSS (`margin-inline-start`, not `margin-left`).
 - **Admin**: the password comes from `config.adminPassword` (`ADMIN_PASSWORD`). It is required in production and undefined disables admin in dev.
+
+## Design
+
+Every screen follows the Geniza design kit (`geniza-design-kit/geniza-design-kit/`: docs/DESIGN-SYSTEM.md, SCREEN-SPECS.md, UI-UX-SPEC.md, VISUAL-QA.md). Read the chapter for your screen first. Where the kit conflicts with the project (it assumes 3s polling and no WebSocket), `escape-room-spec.md` and this file win: never change a server contract for a design reason.
+
+- **Look**: Cinematic Heritage, an ancient archive (limestone, brass, parchment, walnut, lantern light). Solid panels with thin frames (`.panel`), no glass or heavy decoration. **No human figures or portraits, no music.** No text baked into images. Backgrounds are the hand-authored SVGs in `public/backgrounds/` or new original SVG/CSS.
+- **Tokens**: use the variables in `globals.css`; never write a colour anywhere else. Gold `--color-accent` is for the one primary action per screen, with `--color-on-accent` text. `--color-success` (emerald) and `--color-warning` (clay) are for backgrounds/borders only; for text use `--color-success-text` and `--color-error-text`. Text pairs must meet WCAG AA (4.5:1, large text and UI parts 3:1); the ratios are noted next to each colour.
+- **Type**: Heebo (`--font-body`) and Frank Ruhl Libre for headings (`--font-display`), self-hosted by `next/font` in `layout.tsx`. Body 18px, labels 16px, nothing under 15px; titles via `--font-size-title` (64px opening), `--font-size-zone-title` (36px), `--font-size-h2` (28px, puzzle title); timer `--font-size-timer` (32px) with `tabular-nums`. No letter-spacing on Hebrew.
+- **Controls**: `<button>` is the outlined secondary; `className="primary"` is gold. A link that acts as a button gets `className="button"`. Buttons and inputs are `--control-height` (52px); every target is at least `--control-min` (44px). States: hover, active, the global 2px focus ring (never remove it), `disabled`, loading (`disabled` + `aria-busy="true"` shows a spinner), and errors as words next to the field (`aria-invalid`, `aria-describedby`, focus the field). Never colour alone.
+- **Motion**: `var(--motion)` (180ms) for components, up to `var(--motion-zone)` for zone transitions. `prefers-reduced-motion` zeroes both and stops animations; anything decorative must still make sense without motion.
+- **RTL**: logical CSS only. Room codes, times and other Latin/number islands are LTR islands (`.ltr`, `dir="ltr"`, `<bdi>` for user text). Desktop only, 1024px minimum, no horizontal scroll at 1280×720, 1440×900, 1920×1080.
+- **Game screen (S05)**: header 80px (zone name and room code with copy on the right, timer in the centre and always visible, sound and chat toggles on the left); journey map 72px (five zones right to left: Land of Israel, Babylon, Spain, Eastern Europe, Jerusalem; done ✓, current framed, future locked; "X מתוך 8"); puzzle in the centre; chat/team panel 300px on the inline end (left), collapsing when chat is off. The lobby (`room/[code]`) already uses this two-column grid.
+- **Accessibility**: Tab order follows reading order, icons have accessible names, status messages use `role="status"`/`aria-live` (never announce the timer every second), keyboard alternatives for drag, hotspots and the safe.
 
 ## Testing
 
