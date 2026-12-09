@@ -106,14 +106,14 @@ describe("closing while players are connected", () => {
     await server.clock.advance(JUST_UNDER_24H);
     await joinOverHttp(server, code, "דוד", "browser-david");
     const david = (await enterRoom(server, code, "browser-david")).ws;
-    expect(await sarah.next()).toMatchObject({ type: "room_updated" }); // still open: David came online
-    expect(await rivka.next()).toMatchObject({ type: "room_updated" });
+    expect(await sarah.next("room_updated")).toMatchObject({ type: "room_updated" }); // still open: David came online
+    expect(await rivka.next("room_updated")).toMatchObject({ type: "room_updated" });
 
     await server.clock.advance(24 * HOUR);
 
-    expect(await sarah.next()).toEqual({ type: "room_closed" });
-    expect(await rivka.next()).toEqual({ type: "room_closed" });
-    expect(await david.next()).toEqual({ type: "room_closed" });
+    expect(await sarah.next("room_closed")).toEqual({ type: "room_closed" });
+    expect(await rivka.next("room_closed")).toEqual({ type: "room_closed" });
+    expect(await david.next("room_closed")).toEqual({ type: "room_closed" });
   });
 
   it("closes an idle room by itself and frees its code, with no one looking it up", async () => {
@@ -129,13 +129,14 @@ describe("closing while players are connected", () => {
   it("takes the connections out of the closed room: leaving afterwards tells no one", async () => {
     const { code } = await openRoom(server, "שרה", "browser-sarah");
     const sarah = (await enterRoom(server, code, "browser-sarah")).ws;
+    await sarah.next("chat_history");
     await joinOverHttp(server, code, "רבקה", "browser-rivka");
     const rivka = (await enterRoom(server, code, "browser-rivka")).ws;
     await sarah.next("room_updated");
 
     await server.clock.advance(24 * HOUR);
-    expect(await sarah.next()).toEqual({ type: "room_closed" });
-    expect(await rivka.next()).toEqual({ type: "room_closed" });
+    expect(await sarah.next("room_closed")).toEqual({ type: "room_closed" });
+    expect(await rivka.next("room_closed")).toEqual({ type: "room_closed" });
     await rivka.close();
 
     sarah.send({ type: "room_join", code, browserId: "browser-sarah" });
