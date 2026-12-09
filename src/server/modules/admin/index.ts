@@ -22,6 +22,8 @@ export { createAdminAuth, type AdminAuth } from "./auth";
  * - `PUT /api/admin/puzzles/:id` (AdminPuzzleInput) → `{ puzzle }`, back to draft (even if it was approved).
  * - `POST /api/admin/puzzles/:id/approve` → `{ puzzle }`: loads it into the game. Re-checks the stored
  *   data (`invalid_accepted_answers`, ...) and needs all three hints (`puzzle_hints_missing`).
+ *   The route has one exit puzzle (issue #13): approving an exit puzzle while another one is approved
+ *   fails with `exit_puzzle_taken` (409).
  * - `POST /api/admin/puzzles/:id/reject` → `{ puzzle }`: takes it out of the game.
  * - `POST /api/admin/drafts` → `DraftsLoadResult`: loads the content drafts (content/drafts.json, issue #19)
  *   as drafts. Idempotent: a draft loaded before is left as it is (edited, approved or rejected).
@@ -105,7 +107,7 @@ export const adminModule: ModuleFactory = ({ db, clock, config }) => {
               if (!hasAllHints(puzzle.hints)) throw new AppError(400, "puzzle_hints_missing");
             },
             clock.now(),
-          );
+          ).catch(refuseSecondExit);
           return found(approved);
         }),
       },
@@ -122,3 +124,10 @@ export const adminModule: ModuleFactory = ({ db, clock, config }) => {
     ],
   };
 };
+
+/** The database refuses a second approved exit puzzle (unique index, migration 0009): say so. */
+function refuseSecondExit(err: unknown): never {
+  const { code, constraint } = err as { code?: string; constraint?: string };
+  if (code === "23505" && constraint === "puzzles_one_approved_exit_idx") throw new AppError(409, "exit_puzzle_taken");
+  throw err;
+}

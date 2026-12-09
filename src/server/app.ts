@@ -33,6 +33,9 @@ export function createApp(deps: AppDeps) {
     async roomJoined(conn, member) {
       for (const m of modules) await m.onRoomJoin?.(conn, member);
     },
+    async roomFinished(roomId) {
+      for (const m of modules) await m.onRoomFinished?.(roomId);
+    },
   };
   const modules = allModules.map((factory) => factory(ctx));
   const handleApi = createApiHandler(modules.flatMap((m) => m.routes ?? []));

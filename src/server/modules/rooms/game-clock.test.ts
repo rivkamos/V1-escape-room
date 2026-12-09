@@ -254,6 +254,25 @@ describe("finishing", () => {
     expect(room.clock).toMatchObject({ startedAt: "2026-03-01T10:05:00.000Z", elapsedMs: 2_760_000, late: true });
   });
 
+  it("pushes the clock to the whole room when the first solve starts it, so nobody keeps the start panel", async () => {
+    const first = await seedPuzzle(server, { order: 1, acceptedAnswers: ["מנשה"] });
+    const second = await seedPuzzle(server, { order: 2, acceptedAnswers: ["רימון"] });
+    const { code, sarah } = await sarahsRoom();
+    await joinOverHttp(server, code, "רבקה", "browser-rivka");
+    const rivka = (await enterRoom(server, code, "browser-rivka")).ws;
+    await settle(rivka);
+    await settle(sarah);
+    await server.clock.advance(5 * MINUTE);
+
+    await answer(sarah, first, "מנשה");
+
+    const pushed = await rivka.next("room_updated");
+    expect(pushed.room).toMatchObject({ status: "open", clock: { startedAt: "2026-03-01T10:05:00.000Z", elapsedMs: 0 } });
+    // Once the clock runs, a solve does not push the room again: the next room frame is the finish.
+    await answer(sarah, second, "רימון");
+    expect((await rivka.next("room_updated")).room).toMatchObject({ status: "finished" });
+  });
+
   it("cannot start a room again once it finished", async () => {
     const only = await seedPuzzle(server, { acceptedAnswers: ["ירושלים"] });
     const { code, sarah } = await sarahsRoom();

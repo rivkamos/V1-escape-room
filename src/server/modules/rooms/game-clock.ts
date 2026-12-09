@@ -1,5 +1,6 @@
 import type pg from "pg";
 import type { Clock } from "../../clock";
+import { AppError } from "../../errors";
 import { GAME_DURATION_MS, type GameClockView } from "../../../shared/rooms";
 
 /**
@@ -51,4 +52,11 @@ export async function startGame(db: Queryable, clock: Clock, roomId: string): Pr
     [roomId, clock.now()],
   );
   return rowCount === 1;
+}
+
+/** The clock of the room `roomId` as its players see it now (e.g. the end screen's total time, #13). */
+export async function roomClockView(db: Queryable, clock: Clock, roomId: string): Promise<GameClockView> {
+  const { rows } = await db.query<ClockTimes>("SELECT game_started_at, finished_at FROM rooms WHERE id = $1", [roomId]);
+  if (!rows[0]) throw new AppError(404, "room_not_found");
+  return gameClockView(rows[0], clock.now());
 }

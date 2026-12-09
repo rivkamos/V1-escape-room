@@ -23,9 +23,9 @@ interface PuzzleRow {
   updated_at: Date;
 }
 
-/** Every puzzle in the game's order (zone, order within it), whatever its status. */
+/** Every puzzle in the game's order (zone, order within it, the exit puzzle last), whatever its status. */
 export async function listPuzzles(db: pg.Pool): Promise<AdminPuzzle[]> {
-  const { rows } = await db.query<PuzzleRow>("SELECT * FROM puzzles ORDER BY zone, sort_order, created_at, id");
+  const { rows } = await db.query<PuzzleRow>("SELECT * FROM puzzles ORDER BY is_exit_puzzle, zone, sort_order, created_at, id");
   return rows.map(toAdminPuzzle);
 }
 

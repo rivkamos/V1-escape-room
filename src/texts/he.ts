@@ -175,6 +175,8 @@ export const he = {
     background_file_type: "אפשר להעלות רק תמונה מסוג WEBP, AVIF, PNG, JPEG או SVG.",
     background_in_use: "חידת לחיצה בתמונה משתמשת בתמונה הזאת. החליפו שם את התמונה ואז מחקו אותה.",
     background_file_unsafe: "קובץ ה-SVG מכיל סקריפט או תוכן פעיל, ולכן לא נשמר.",
+    // journey (issue #13)
+    exit_puzzle_taken: "כבר יש חידת יציאה מאושרת, ובמסלול יש חידת יציאה אחת בלבד. דחו את הקיימת או בטלו את הסימון בחידה הזאת.",
   },
   /** Admin screen (/admin): a plain tool for the product owner. */
   admin: {

@@ -41,7 +41,8 @@ export { roomProgress } from "./progress";
  *   - right → `puzzle_answer_result { correct: true }` to the solver's tabs, then to the whole room
  *     `puzzle_solved { solve }` (solver and explanation), `puzzle_progress`, `puzzle_current` (the
  *     next puzzle, or null after the last one, when the room also gets `room_updated` with status
- *     `finished`). The solve is the room's one `correct_answer` event for the puzzle.
+ *     `finished`, then every module's `onRoomFinished`, e.g. the journey's `journey_summary`).
+ *     The solve is the room's one `correct_answer` event for the puzzle.
  *   - to a puzzle the room already solved (another player was first, or the tab was behind), right or
  *     wrong → `puzzle_already_solved { puzzleId }` then `puzzle_current` to that connection. Not an error.
  *   Errors: `not_in_room`, `room_closed`, `bad_request` (malformed id or answer), `puzzle_not_current`
@@ -52,7 +53,7 @@ export { roomProgress } from "./progress";
  * puzzle id and since when, solves, finished) is in modules/rooms/progress.ts.
  * Wire types: src/shared/puzzles.ts. Interaction types: ./types (one definition per type).
  */
-export const puzzlesModule: ModuleFactory = ({ db, clock, hub }) => ({
+export const puzzlesModule: ModuleFactory = ({ db, clock, hub, roomFinished }) => ({
   name: "puzzles",
   routes: [],
   ws: {
@@ -75,11 +76,18 @@ export const puzzlesModule: ModuleFactory = ({ db, clock, hub }) => ({
       if (outcome.kind !== "solved") return refuseStale(db, conn, { roomId, puzzleId }, await currentPuzzle(db, roomId));
 
       sendToPlayer(hub, playerId, answerResult(puzzleId, true));
+      // Nobody had pressed start, so this solve started the game clock: everyone needs the clock
+      // first, else other players keep seeing the start panel.
+      if (outcome.startedGame && outcome.nextPuzzleId !== null) await publishRoomUpdated({ db, hub, clock }, roomId);
       const solved: PuzzleSolvedFrame = { type: "puzzle_solved", solve: toSolveView(outcome.solve, puzzle) };
       publishToRoom(hub, roomId, solved);
       publishToRoom(hub, roomId, await progressFrame(db, roomId));
       await publishCurrentPuzzle(db, hub, roomId);
-      if (outcome.nextPuzzleId === null) await publishRoomUpdated({ db, hub, clock }, roomId);
+      if (outcome.nextPuzzleId === null) {
+        await publishRoomUpdated({ db, hub, clock }, roomId);
+        // The end of the journey (issue #13): e.g. the end screen's summary.
+        await roomFinished(roomId);
+      }
     },
   },
   async onRoomJoin(conn, { roomId }) {
@@ -97,9 +105,13 @@ export async function currentPuzzle(db: pg.Pool, roomId: string): Promise<Puzzle
   return resolveCurrentPuzzle(db, roomId);
 }
 
-/** The client-safe view of a puzzle: what its type allows players to see, never answers. */
+/**
+ * The client-safe view of a puzzle: what its type allows players to see, never answers. The exit
+ * puzzle is marked `exit: true` (issue #13, S08).
+ */
 export function toPublicView(puzzle: Puzzle): PuzzleView {
-  return puzzleType(puzzle.type).toPublicView(puzzle);
+  const view = puzzleType(puzzle.type).toPublicView(puzzle);
+  return puzzle.isExitPuzzle ? { ...view, exit: true } : view;
 }
 
 /** Tells everyone in the room its current puzzle (e.g. after the room moved on). */
