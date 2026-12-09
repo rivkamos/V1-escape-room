@@ -49,9 +49,9 @@ describe("puzzle_answer", () => {
 
     expect(await sarah.next("puzzle_answer_result")).toMatchObject({ correct: false });
     expect(await sarahSecondTab.next("puzzle_answer_result")).toMatchObject({ correct: false });
-    // Rivka got nothing: her next frame is the result of her own answer.
-    rivka.send({ type: "puzzle_answer", puzzleId, answer: "צפת" });
-    expect(await rivka.next()).toEqual({ type: "puzzle_answer_result", puzzleId, correct: false });
+    // Rivka got nothing: her first answer result is the one for her own (correct) answer.
+    rivka.send({ type: "puzzle_answer", puzzleId, answer: "ירושלים" });
+    expect(await rivka.next("puzzle_answer_result")).toEqual({ type: "puzzle_answer_result", puzzleId, correct: true });
   });
 
   it("refuses an answer to a puzzle the room is not on", async () => {
@@ -60,7 +60,7 @@ describe("puzzle_answer", () => {
 
     sarah.send({ type: "puzzle_answer", puzzleId: otherPuzzle, answer: "מגדל דוד" });
 
-    expect(await sarah.next()).toEqual({ type: "error", code: "puzzle_not_current", requestType: "puzzle_answer" });
+    expect(await sarah.next("error")).toEqual({ type: "error", code: "puzzle_not_current", requestType: "puzzle_answer" });
   });
 
   it("refuses an answer when the room has no puzzle loaded", async () => {
@@ -71,7 +71,7 @@ describe("puzzle_answer", () => {
 
     ws.send({ type: "puzzle_answer", puzzleId: draft, answer: "ירושלים" });
 
-    expect(await ws.next()).toEqual({ type: "error", code: "puzzle_not_current", requestType: "puzzle_answer" });
+    expect(await ws.next("error")).toEqual({ type: "error", code: "puzzle_not_current", requestType: "puzzle_answer" });
   });
 
   it("refuses an answer from a connection that has not joined a room", async () => {
@@ -80,7 +80,7 @@ describe("puzzle_answer", () => {
 
     ws.send({ type: "puzzle_answer", puzzleId, answer: "ירושלים" });
 
-    expect(await ws.next()).toEqual({ type: "error", code: "not_in_room", requestType: "puzzle_answer" });
+    expect(await ws.next("error")).toEqual({ type: "error", code: "not_in_room", requestType: "puzzle_answer" });
   });
 
   it("refuses malformed answers", async () => {
@@ -95,7 +95,7 @@ describe("puzzle_answer", () => {
       { type: "puzzle_answer", puzzleId: "not-a-uuid", answer: "ירושלים" },
     ]) {
       sarah.send(frame);
-      expect(await sarah.next()).toEqual({ type: "error", code: "bad_request", requestType: "puzzle_answer" });
+      expect(await sarah.next("error")).toEqual({ type: "error", code: "bad_request", requestType: "puzzle_answer" });
     }
   });
 

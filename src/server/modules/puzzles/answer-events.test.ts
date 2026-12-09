@@ -5,10 +5,12 @@ import { enterRoom, openRoom } from "../../../../test/support/rooms";
 import { startTestServer, type TestServer } from "../../../../test/support/test-server";
 
 /**
- * Answers are recorded in `events` (for stats) and keep the room alive (`last_activity_at`, for the
- * 24h close). Nothing reads either back over the API yet (stats and room closing are later issues),
- * so these tests read the tables: the one exception to "assert through HTTP/WS" in this module.
+ * Answers are recorded in `events` (for stats). Nothing reads them back over the API yet (stats is a
+ * later issue), so these tests read the table: the one exception to "assert through HTTP/WS" in this
+ * module. Answers also keep the room alive (24h close), checked through HTTP.
  */
+
+const HOUR = 60 * 60_000;
 
 let server: TestServer;
 beforeEach(async () => {
@@ -66,15 +68,19 @@ it("records nothing for a refused answer", async () => {
   expect(rows).toEqual([]);
 });
 
-it("counts every answer as room activity", async () => {
+it("counts every answer as room activity: an answer at 23 hours keeps the room open 23 hours later", async () => {
   const puzzleId = await seedPuzzle(server);
   const { code } = await openRoom(server, "שרה", "browser-sarah");
   const { ws } = await enterRoom(server, code, "browser-sarah");
 
-  await server.clock.advance(5 * 60_000);
+  await server.clock.advance(23 * HOUR);
   ws.send({ type: "puzzle_answer", puzzleId, answer: "חברון" });
   await ws.next("puzzle_answer_result");
+  await server.clock.advance(23 * HOUR);
 
-  const { rows } = await server.db.query("SELECT last_activity_at FROM rooms WHERE code = $1", [code]);
-  expect(rows).toEqual([{ last_activity_at: new Date("2026-03-01T10:05:00.000Z") }]);
+  const res = await server.request(`/api/rooms/${code}/join`, {
+    method: "POST",
+    body: { nickname: "רבקה", browserId: "browser-rivka" },
+  });
+  expect(res.status).toBe(200);
 });

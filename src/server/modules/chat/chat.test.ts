@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeClock } from "../../clock";
 import { startTestServer, type TestServer } from "../../../../test/support/test-server";
-import { enterRoom, joinOverHttp, openRoom } from "../../../../test/support/rooms";
+import { enterRoom, joinOverHttp, openRoom, settle } from "../../../../test/support/rooms";
 
 let server: TestServer;
 beforeEach(async () => {
@@ -23,6 +23,9 @@ async function roomWithTwoPlayers() {
   const rivka = (await enterRoom(server, code, "browser-rivka")).ws;
   await rivka.next("chat_history");
   await sarah.next("room_updated");
+  // Read every join frame (chat_history, puzzle_current, ...).
+  await settle(sarah);
+  await settle(rivka);
   return { code, sarah, rivka, sarahId, rivkaId };
 }
 
@@ -46,7 +49,7 @@ it("does not send a message to players of another room", async () => {
   const { sarah, rivka } = await roomWithTwoPlayers();
   const other = await openRoom(server, "לאה", "browser-leah");
   const leah = (await enterRoom(server, other.code, "browser-leah")).ws;
-  await leah.next("chat_history");
+  await settle(leah);
 
   sarah.send({ type: "chat_send", text: "סוד של החדר שלנו" });
   await rivka.next("chat_message");
@@ -63,7 +66,7 @@ it("refuses a message from a connection that has not joined a room", async () =>
   expect(await stranger.next()).toEqual({ type: "error", code: "not_in_room", requestType: "chat_send" });
 });
 
-it("sends a late joiner every earlier message of the room, oldest first, right after room_state", async () => {
+it("sends a late joiner every earlier message of the room, oldest first, when they join", async () => {
   const { code, sarah, rivka, sarahId, rivkaId } = await roomWithTwoPlayers();
   sarah.send({ type: "chat_send", text: "ראשונה" });
   await rivka.next("chat_message");
@@ -75,8 +78,8 @@ it("sends a late joiner every earlier message of the room, oldest first, right a
   const leah = await server.connectWs();
   leah.send({ type: "room_join", code, browserId: "browser-leah" });
 
-  expect(await leah.next()).toMatchObject({ type: "room_state" });
-  expect(await leah.next()).toEqual({
+  expect(await leah.next("room_state")).toMatchObject({ type: "room_state" });
+  expect(await leah.next("chat_history")).toEqual({
     type: "chat_history",
     messages: [
       { id: expect.any(String), playerId: sarahId, nickname: "שרה", text: "ראשונה", sentAt: "2026-03-01T10:00:00.000Z" },
@@ -90,8 +93,8 @@ it("sends an empty history to the first player of a new room", async () => {
   const sarah = await server.connectWs();
   sarah.send({ type: "room_join", code, browserId: "browser-sarah" });
 
-  expect(await sarah.next()).toMatchObject({ type: "room_state" });
-  expect(await sarah.next()).toEqual({ type: "chat_history", messages: [] });
+  expect(await sarah.next("room_state")).toMatchObject({ type: "room_state" });
+  expect(await sarah.next("chat_history")).toEqual({ type: "chat_history", messages: [] });
 });
 
 it("sends the history again when a player reconnects", async () => {
@@ -103,8 +106,8 @@ it("sends the history again when a player reconnects", async () => {
   const back = await server.connectWs();
   back.send({ type: "room_join", code, browserId: "browser-rivka" });
 
-  expect(await back.next()).toMatchObject({ type: "room_state" });
-  expect(await back.next()).toMatchObject({
+  expect(await back.next("room_state")).toMatchObject({ type: "room_state" });
+  expect(await back.next("chat_history")).toMatchObject({
     type: "chat_history",
     messages: [{ nickname: "שרה", text: "נדבר אחרי החידה" }],
   });
