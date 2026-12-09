@@ -43,6 +43,19 @@ export const he = {
     onState: "צלילים פועלים",
     mutedState: "צלילים מושתקים",
   },
+  chat: {
+    heading: "צ'אט החדר",
+    turnOff: "כיבוי הצ'אט",
+    turnOn: "הפעלת הצ'אט",
+    offNote: "הצ'אט כבוי בדפדפן הזה. ההודעות נשמרות, ואפשר להפעיל אותו שוב בכל רגע.",
+    empty: "עדיין אין הודעות. אפשר לשאול את החברים מה הם מצאו.",
+    inputLabel: "הודעה לכל מי שבחדר",
+    placeholder: "כתבו הודעה קצרה...",
+    send: "שליחה",
+    you: "אני",
+    unknownPlayer: "שחקן",
+    offline: "אפשר לשלוח הודעות כשהחיבור יחזור.",
+  },
   /** Keyed by the `code` the server sends in `{ error: { code } }` and WebSocket `{ type: "error", code }`. */
   errors: {
     not_found: "הדף המבוקש לא נמצא.",
