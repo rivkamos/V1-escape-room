@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { WsMessage } from "../../../client/socket";
 import type { GameClockView, RoomStartFrame } from "../../../shared/rooms";
 import { texts } from "../../../texts";
@@ -13,7 +13,8 @@ import styles from "./game-timer.module.css";
  * time and whether the room got out late.
  *
  * The server sends the clock in every room view (`room.clock`, measured at `serverNow`); this
- * component counts on from there with the browser's monotonic clock, so nothing is pushed every
+ * component counts on from there with the browser's clock (the time since the view arrived, so the
+ * browser's clock setting does not matter, and a laptop that slept catches up), so nothing is pushed every
  * second and each update only corrects by the network delay. Screen readers hear the timer only
  * when it crosses a threshold, never every second.
  */
@@ -75,12 +76,17 @@ export function GameTimer({ clock }: { clock: GameClockView }) {
 export function StartPanel({ send, connected }: { send(message: WsMessage): void; connected: boolean }) {
   const [pending, setPending] = useState(false);
 
+  // The server's room_updated replaces this panel; if it never comes (connection lost), allow a retry.
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setPending(false), 5000);
+    return () => window.clearTimeout(timer);
+  }, [pending]);
+
   function start() {
     const frame: RoomStartFrame = { type: "room_start" };
     send(frame);
     setPending(true);
-    // The server's room_updated replaces this panel; if it never comes (connection lost), allow a retry.
-    window.setTimeout(() => setPending(false), 5000);
   }
 
   return (
@@ -132,18 +138,18 @@ function formatDuration(totalSeconds: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-/** When each clock view arrived here, on the browser's monotonic clock (one entry per view object). */
+/** When each clock view arrived here, by the browser's clock (one entry per view object). Wall time, not performance.now(), which some browsers pause while the computer sleeps. */
 const arrivals = new WeakMap<GameClockView, number>();
 function receivedAt(clock: GameClockView): number {
   let at = arrivals.get(clock);
   if (at === undefined) {
-    at = performance.now();
+    at = Date.now();
     arrivals.set(clock, at);
   }
   return at;
 }
 
-/** A shared ticker: the browser's monotonic time, a few times a second while a timer is on screen. */
+/** A shared ticker: the browser's time, a few times a second while a timer is on screen. */
 let tickerTime = 0;
 let ticker: number | undefined;
 const tickerListeners = new Set<() => void>();
@@ -151,9 +157,9 @@ const tickerListeners = new Set<() => void>();
 function subscribeTicker(listener: () => void): () => void {
   tickerListeners.add(listener);
   if (ticker === undefined) {
-    tickerTime = performance.now();
+    tickerTime = Date.now();
     ticker = window.setInterval(() => {
-      tickerTime = performance.now();
+      tickerTime = Date.now();
       for (const l of tickerListeners) l();
     }, 250);
   }

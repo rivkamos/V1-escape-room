@@ -26,7 +26,8 @@ export { gameClockView } from "./game-clock";
  * - when a player's last connection closes → `room_updated` to the room (the player is now offline)
  * - 24 hours after the last activity (see ./closing.ts) → `room_closed` to the room, whose connections leave it
  * - `room_start` `{}` → starts the journey and the shared 45-minute clock (./game-clock.ts), once:
- *   `room_updated` to the whole room (`room.clock.startedAt` set). Again, or after the finish: nothing.
+ *   `room_updated` to the whole room (`room.clock.startedAt` set). Again, or after the finish: the
+ *   current `room_updated` to that connection only.
  *
  * Errors: joining, getting or `room_join` of a closed room → 410 / error `room_closed`.
  *
@@ -92,7 +93,13 @@ export const roomsModule: ModuleFactory = (ctx) => {
       async room_start(conn) {
         const { roomId } = requireRoomMember(conn);
         await touchRoom(db, ctx.clock, roomId);
-        if (await startGame(db, ctx.clock, roomId)) await publishRoomUpdated(ctx, roomId);
+        if (await startGame(db, ctx.clock, roomId)) {
+          await publishRoomUpdated(ctx, roomId);
+        } else {
+          // Already started (or finished): this browser may have missed it, so it gets the current view.
+          const frame: RoomUpdatedFrame = { type: "room_updated", room: await getRoomView(ctx, roomId) };
+          conn.send(frame);
+        }
       },
     },
     async start() {

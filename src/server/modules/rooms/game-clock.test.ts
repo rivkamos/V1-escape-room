@@ -122,7 +122,11 @@ describe("starting the journey", () => {
     await server.clock.advance(10 * MINUTE);
 
     sarah.send({ type: "room_start" });
-    await settle(sarah);
+    // A second press changes nothing; the presser gets the room as it is (in case it missed the start).
+    expect(((await sarah.next("room_updated")).room as Room).clock).toMatchObject({
+      startedAt: "2026-03-01T10:00:00.000Z",
+      elapsedMs: 600_000,
+    });
     await joinOverHttp(server, code, "רבקה", "browser-rivka");
     const rivkaSees = await look(code, "browser-rivka");
     const sarahSees = await look(code, "browser-sarah");
