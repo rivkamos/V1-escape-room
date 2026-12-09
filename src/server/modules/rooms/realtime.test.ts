@@ -190,11 +190,11 @@ describe("room isolation", () => {
     await joinOverHttp(second.code, "דוד", "browser-david");
     await connect(second.code, "browser-david");
     expect(((await moshe.next("room_updated")).room as { code: string }).code).toBe(second.code);
-    // ...then in the first: that is the first message Sarah gets.
+    // ...then in the first: that is the first room update Sarah gets (other modules send her their own state on join).
     await joinOverHttp(first.code, "רבקה", "browser-rivka");
     await connect(first.code, "browser-rivka");
 
-    expect(await sarah.next()).toMatchObject({ type: "room_updated", room: { code: first.code } });
+    expect(await sarah.next("room_updated")).toMatchObject({ type: "room_updated", room: { code: first.code } });
   });
 
   it("moves a connection that joins another room out of the first one", async () => {

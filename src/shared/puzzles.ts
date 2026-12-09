@@ -1,0 +1,51 @@
+/**
+ * Wire types of puzzles, shared by server and browser. Keep this file free of Node/browser-only imports.
+ *
+ * Correct answers, hint text, explanations and sources are server-only and never appear here.
+ */
+
+/**
+ * Interaction types a puzzle may have (`puzzles.interaction_type`). Each one has a server
+ * definition (src/server/modules/puzzles/types/) and a client component (src/app/puzzles/).
+ * - `text`: free typing of a Hebrew answer
+ * - `choice`, `order`, `image_click`, `interactive` (safe, dial, keypad): later issues
+ */
+export const PUZZLE_TYPES = ["text", "choice", "order", "image_click", "interactive"] as const;
+export type PuzzleType = (typeof PUZZLE_TYPES)[number];
+
+/** Longest answer a player may submit, in characters. */
+export const MAX_ANSWER_LENGTH = 200;
+
+/** What every puzzle type shows: where it sits in the game, and its question. */
+export interface PuzzleViewBase {
+  id: string;
+  /** 1-5 (see ZONE_IDS). */
+  zone: number;
+  /** Position within its zone. */
+  order: number;
+  title: string;
+  prompt: string;
+}
+
+/** A free-typing puzzle: the question is all the player sees. */
+export interface TextPuzzleView extends PuzzleViewBase {
+  type: "text";
+}
+
+/** The client-safe view of a puzzle. Later puzzle types add a member to this union. */
+export type PuzzleView = TextPuzzleView;
+
+/**
+ * WebSocket `puzzle_current` (server → connection or whole room): the room's current puzzle,
+ * or `null` when no approved puzzle is loaded at the room's position. Sent on every join and rejoin.
+ */
+export type PuzzleCurrentFrame = { type: "puzzle_current"; puzzle: PuzzleView | null };
+
+/**
+ * WebSocket `puzzle_answer` (client → server): a player's answer to the puzzle `puzzleId`.
+ * `answer`'s shape depends on the puzzle type (`text`: a string).
+ */
+export type PuzzleAnswerFrame = { type: "puzzle_answer"; puzzleId: string; answer: unknown };
+
+/** WebSocket `puzzle_answer_result` (server → the answering player's tabs only): right or wrong. */
+export type PuzzleAnswerResultFrame = { type: "puzzle_answer_result"; puzzleId: string; correct: boolean };

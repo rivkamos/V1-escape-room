@@ -1,0 +1,55 @@
+/* Puzzle panel and answer forms. Theme colours and spacing come from globals.css variables. */
+
+.puzzle {
+  margin-block-start: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.prompt {
+  margin: 0;
+  font-size: 1.4rem;
+  max-inline-size: 40rem;
+}
+
+.answerForm {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.field input {
+  font-size: 1.25rem;
+  inline-size: 22rem;
+  text-align: center;
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.95rem;
+}
+
+.feedback {
+  margin: 0;
+  min-block-size: 1.65em;
+  font-weight: 700;
+}
+
+.correct {
+  color: var(--color-success);
+}
+
+.wrong {
+  color: var(--color-danger);
+}

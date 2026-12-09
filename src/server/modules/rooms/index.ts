@@ -6,7 +6,7 @@ import { parseBrowserId, parsePlayerInput, parseRoomJoin } from "./input";
 import { createRoom, getRoomEntry, getRoomView, joinRoom, touchRoom } from "./service";
 
 export { publishToRoom, sendToPlayer, requireRoomMember, roomMember } from "./channels";
-export { touchRoom } from "./service";
+export { currentPuzzlePosition, touchRoom } from "./service";
 
 /**
  * Rooms and game engine: create/join room, players, reconnect, progression, game clock, 24h closing.

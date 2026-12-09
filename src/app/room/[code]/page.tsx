@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { usePuzzle } from "../../../client/use-puzzle";
 import { useRoom } from "../../../client/use-room";
 import { errorText, texts } from "../../../texts";
+import { PuzzlePanel } from "../../puzzles/puzzle-panel";
 import styles from "../../rooms.module.css";
 
 /**
@@ -15,7 +17,8 @@ import styles from "../../rooms.module.css";
 export default function RoomPage() {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
-  const { connection } = useRoom(code);
+  const puzzle = usePuzzle();
+  const { connection, send } = useRoom(code, puzzle.handleMessage);
 
   useEffect(() => {
     if (connection.kind === "not_in_room") router.replace(`/?code=${encodeURIComponent(code)}`);
@@ -58,6 +61,7 @@ export default function RoomPage() {
         </p>
         <p className={styles.hint}>{texts.room.shareHint}</p>
       </section>
+      <PuzzlePanel state={puzzle.state} send={send} />
       <section className={styles.panel} aria-labelledby="players-heading">
         <h2 id="players-heading">{texts.room.playersHeading}</h2>
         <ul className={styles.players} aria-live="polite">
