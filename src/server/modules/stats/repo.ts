@@ -1,5 +1,6 @@
 import type pg from "pg";
 import type { Clock } from "../../clock";
+import { GAME_DURATION_MS } from "../../../shared/rooms";
 import type { PuzzleStats } from "../../../shared/stats";
 
 /**
@@ -14,7 +15,7 @@ export const MIN_SAMPLES = 20;
  * A sample counts at most this long (the 45-minute game): a room that left a puzzle open overnight
  * must not push the automatic hint back for every room after it.
  */
-export const MAX_SAMPLE_SECONDS = 45 * 60;
+export const MAX_SAMPLE_SECONDS = GAME_DURATION_MS / 1000;
 
 /**
  * Every puzzle's samples and hint use, from the solve and hint events. A sample is one room's solve
