@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { AppError, errorToClient } from "../errors";
-import type { Route } from "../module";
+import type { ApiResponse, Route } from "../module";
 
 const MAX_BODY_BYTES = 1_000_000;
 
@@ -39,14 +39,16 @@ export function createApiHandler(routes: Route[]) {
     try {
       const match = findRoute(compiled, req.method ?? "GET", url.pathname);
       if (!match) throw new AppError(404, "not_found");
-      const body = await readJsonBody(req);
+      const { rawBody } = match.route;
+      const body = rawBody ? await readBody(req, rawBody.maxBytes) : parseJson(await readBody(req, MAX_BODY_BYTES));
       const result = await match.route.handler({
         params: match.params,
         query: url.searchParams,
         body,
         headers: req.headers,
       });
-      sendJson(res, result.status ?? 200, result.body);
+      if (result.file) sendFile(res, result.status ?? 200, result.file);
+      else sendJson(res, result.status ?? 200, result.body);
     } catch (err) {
       const { status, code } = errorToClient(err, `API ${req.method} ${url.pathname}`);
       sendJson(res, status, { error: { code } });
@@ -72,20 +74,34 @@ function findRoute(routes: CompiledRoute[], method: string, pathname: string) {
   return undefined;
 }
 
-async function readJsonBody(req: IncomingMessage): Promise<unknown> {
+/** The request body, or undefined when it is empty. */
+async function readBody(req: IncomingMessage, maxBytes: number): Promise<Buffer | undefined> {
   const chunks: Buffer[] = [];
   let size = 0;
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > MAX_BODY_BYTES) throw new AppError(413, "body_too_large");
+    if (size > maxBytes) throw new AppError(413, "body_too_large");
     chunks.push(chunk as Buffer);
   }
-  if (size === 0) return undefined;
+  return size === 0 ? undefined : Buffer.concat(chunks);
+}
+
+function parseJson(body: Buffer | undefined): unknown {
+  if (body === undefined) return undefined;
   try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    return JSON.parse(body.toString("utf8"));
   } catch {
     throw new AppError(400, "invalid_json");
   }
+}
+
+function sendFile(res: ServerResponse, status: number, file: NonNullable<ApiResponse["file"]>): void {
+  res.writeHead(status, {
+    ...file.headers,
+    "content-type": file.contentType,
+    "content-length": String(file.data.length),
+  });
+  res.end(file.data);
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {

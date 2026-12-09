@@ -5,6 +5,7 @@ import { checkSession, forgetToken, listPuzzles, loadContentDrafts, login, saved
 import type { AdminPuzzle } from "../../shared/admin";
 import { errorText, texts } from "../../texts";
 import styles from "./admin.module.css";
+import { BackgroundsManager } from "./backgrounds-manager";
 import type { Draft } from "./draft";
 import { PuzzleEditor } from "./puzzle-editor";
 import { StatusBadge } from "./status-badge";
@@ -13,7 +14,8 @@ type Screen =
   | { name: "checking" }
   | { name: "login"; notice?: string; resume?: { puzzle: AdminPuzzle | null; draft: Draft } }
   | { name: "list" }
-  | { name: "edit"; puzzle: AdminPuzzle | null; resumeDraft?: Draft };
+  | { name: "edit"; puzzle: AdminPuzzle | null; resumeDraft?: Draft }
+  | { name: "backgrounds" };
 
 /**
  * The admin screen: login with the admin password, then the puzzle list and the editor. Any
@@ -125,6 +127,16 @@ export function AdminScreen() {
     );
   }
 
+  if (screen.name === "backgrounds") {
+    return (
+      <BackgroundsManager
+        puzzles={puzzles}
+        onAuthError={handleAuthError}
+        onClose={() => setScreen({ name: "list" })}
+      />
+    );
+  }
+
   return (
     <PuzzleList
       puzzles={puzzles}
@@ -138,6 +150,7 @@ export function AdminScreen() {
       onLogout={() => loggedOut()}
       drafts={drafts}
       onLoadDrafts={() => void loadDrafts()}
+      onBackgrounds={() => setScreen({ name: "backgrounds" })}
     />
   );
 }
@@ -216,6 +229,7 @@ function PuzzleList({
   onLogout,
   drafts,
   onLoadDrafts,
+  onBackgrounds,
 }: {
   puzzles: AdminPuzzle[] | null;
   error: string | null;
@@ -225,6 +239,7 @@ function PuzzleList({
   onLogout: () => void;
   drafts: { busy: boolean; notice: string | null; error: string | null };
   onLoadDrafts: () => void;
+  onBackgrounds: () => void;
 }) {
   const t = texts.admin;
   const focused = useRef(false);
@@ -251,6 +266,9 @@ function PuzzleList({
         </button>
         <button type="button" onClick={onLoadDrafts} disabled={drafts.busy} aria-busy={drafts.busy} aria-describedby="load-drafts-hint">
           {drafts.busy ? t.working : t.loadDrafts}
+        </button>
+        <button type="button" onClick={onBackgrounds}>
+          {t.backgrounds.open}
         </button>
         <button type="button" onClick={onLogout}>
           {t.logout}

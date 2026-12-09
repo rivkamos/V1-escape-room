@@ -1,6 +1,7 @@
 "use client";
 
 import type { AdminLoginResult, AdminPuzzle, AdminPuzzleInput, DraftsLoadResult } from "../shared/admin";
+import type { AdminBackgrounds, BackgroundImage } from "../shared/backgrounds";
 
 /**
  * Browser side of the admin API (src/server/modules/admin). The login token lives in
@@ -67,6 +68,31 @@ export function loadContentDrafts(): Promise<ApiResult<DraftsLoadResult>> {
   return call("POST", "/api/admin/drafts");
 }
 
+export function getBackgrounds(): Promise<ApiResult<AdminBackgrounds>> {
+  return call("GET", "/api/admin/backgrounds");
+}
+
+/** Uploads a picked file as is (its type is the Content-Type; its name is not sent). */
+export function uploadBackground(file: Blob): Promise<ApiResult<{ image: BackgroundImage; backgrounds: AdminBackgrounds }>> {
+  return call("POST", "/api/admin/backgrounds/images", file);
+}
+
+export function deleteBackground(id: string): Promise<ApiResult<AdminBackgrounds>> {
+  return call("DELETE", `/api/admin/backgrounds/images/${encodeURIComponent(id)}`);
+}
+
+/** Sets a zone (1-5) or a puzzle to a background image id, or with null back to its default. */
+export function chooseBackground(
+  target: { zone: number } | { puzzleId: string },
+  image: string | null,
+): Promise<ApiResult<AdminBackgrounds>> {
+  const path =
+    "zone" in target
+      ? `/api/admin/backgrounds/zones/${target.zone}`
+      : `/api/admin/backgrounds/puzzles/${encodeURIComponent(target.puzzleId)}`;
+  return call("PUT", path, { image });
+}
+
 async function unwrap(request: Promise<ApiResult<{ puzzle: AdminPuzzle }>>): Promise<ApiResult<AdminPuzzle>> {
   const result = await request;
   return result.ok ? { ok: true, value: result.value.puzzle } : result;
@@ -80,9 +106,15 @@ async function call<T>(
 ): Promise<ApiResult<T>> {
   const headers: Record<string, string> = {};
   if (token) headers.authorization = `Bearer ${token}`;
-  if (body !== undefined) headers["content-type"] = "application/json";
+  // A Blob (a picked file) is sent as is, with its own type; anything else as JSON.
+  const raw = body instanceof Blob;
+  if (body !== undefined) headers["content-type"] = raw ? body.type : "application/json";
   try {
-    const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await fetch(path, {
+      method,
+      headers,
+      body: body === undefined ? undefined : raw ? body : JSON.stringify(body),
+    });
     const data: unknown = await res.json();
     if (res.ok) return { ok: true, value: data as T };
     const code = (data as { error?: { code?: unknown } }).error?.code;
