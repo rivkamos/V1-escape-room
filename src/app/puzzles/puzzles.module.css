@@ -96,8 +96,8 @@
   position: relative;
   inline-size: 100%;
   aspect-ratio: 16 / 9;
-  background-size: cover;
-  background-position: center;
+  /* Stretched to the box, so region percentages match the picture (pictures are 16:9). */
+  background-size: 100% 100%;
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   overflow: hidden;
@@ -132,8 +132,8 @@
 /* The check mark of a picked hotspot: a small gold badge in its corner. */
 .hotspotMark {
   position: absolute;
-  inset-block-start: calc(-1 * var(--space-1));
-  inset-inline-end: calc(-1 * var(--space-1));
+  inset-block-start: var(--space-half);
+  inset-inline-end: var(--space-half);
   inline-size: 1.5em;
   block-size: 1.5em;
   display: grid;
@@ -175,11 +175,11 @@
   background: var(--color-surface-raised);
 }
 
-.objectButton.highlighted:not(:disabled) {
+.objectButton.highlighted:not([aria-disabled="true"]) {
   border-color: var(--color-accent);
 }
 
-.objectButton:disabled {
+.objectButton[aria-disabled="true"] {
   opacity: 1;
   cursor: default;
 }

@@ -33,7 +33,7 @@ const SPAIN_TABLE: PuzzleFixture = {
       { id: "books", label: "ערימת ספרים", x: 30, y: 60, width: 12, height: 15, reveal: "ספר שירה של יהודה הלוי" },
       { id: "astrolabe", label: "אסטרולב", x: 50, y: 55, width: 8, height: 12, reveal: "חריטה: האות ס" },
       { id: "lamp", label: "מנורת שמן", x: 62, y: 58, width: 6, height: 10, reveal: "פתק: האות פ" },
-      { id: "tile", label: "אריח שבור", x: 80, y: 85, width: 10, height: 8 },
+      { id: "tile", label: "אריח שבור", x: 80, y: 85, width: 10, height: 8, reveal: "רק אבק" },
     ],
   },
   acceptedAnswers: ["lamp", "astrolabe"],
@@ -65,21 +65,24 @@ describe("image_click puzzle", () => {
         { id: "books", label: "ערימת ספרים", x: 30, y: 60, width: 12, height: 15, reveal: "ספר שירה של יהודה הלוי" },
         { id: "astrolabe", label: "אסטרולב", x: 50, y: 55, width: 8, height: 12, reveal: "חריטה: האות ס" },
         { id: "lamp", label: "מנורת שמן", x: 62, y: 58, width: 6, height: 10, reveal: "פתק: האות פ" },
-        { id: "tile", label: "אריח שבור", x: 80, y: 85, width: 10, height: 8 },
+        { id: "tile", label: "אריח שבור", x: 80, y: 85, width: 10, height: 8, reveal: "רק אבק" },
       ],
       select: 2,
     });
   });
 
   it("accepts the right objects, in any order", async () => {
-    const { puzzleId, sarah } = await soloRoom();
+    const puzzleId = await seedPuzzle(server, SPAIN_TABLE);
 
-    for (const answer of [
+    // One room per try: a correct answer may move the room on.
+    for (const [index, answer] of [
       ["lamp", "astrolabe"],
       ["astrolabe", "lamp"],
-    ]) {
-      sarah.send({ type: "puzzle_answer", puzzleId, answer });
-      expect(await sarah.next("puzzle_answer_result")).toEqual({ type: "puzzle_answer_result", puzzleId, correct: true });
+    ].entries()) {
+      const { code } = await openRoom(server, "שרה", `browser-${index}`);
+      const { ws } = await enterRoom(server, code, `browser-${index}`);
+      ws.send({ type: "puzzle_answer", puzzleId, answer });
+      expect(await ws.next("puzzle_answer_result")).toEqual({ type: "puzzle_answer_result", puzzleId, correct: true });
     }
   });
 
@@ -145,6 +148,21 @@ describe("image_click puzzle", () => {
     expect(await sarah.next("puzzle_answer_result")).toMatchObject({ correct: true });
   });
 
+  it("leaves out a malformed region, and does not ask for it", async () => {
+    const regions = (SPAIN_TABLE.content as { regions: object[] }).regions;
+    const { puzzleId, sarah, view } = await soloRoom({
+      ...SPAIN_TABLE,
+      content: { regions: regions.map((r, i) => (i === 1 ? { ...r, x: "50" } : r)) },
+    });
+    expect(view).toMatchObject({
+      regions: [{ id: "books" }, { id: "lamp" }, { id: "tile" }],
+      select: 1,
+    });
+
+    sarah.send({ type: "puzzle_answer", puzzleId, answer: ["lamp"] });
+    expect(await sarah.next("puzzle_answer_result")).toMatchObject({ correct: true });
+  });
+
   it("shows only pictures served by the site itself, falling back to the zone's picture", async () => {
     const { puzzleId, code } = await soloRoom();
 
@@ -177,6 +195,22 @@ describe("image_click puzzle", () => {
 });
 
 describe("image_click secrecy", () => {
+  it("sends what objects reveal only when every object reveals something, so a reveal never marks the right ones", async () => {
+    const { view } = await soloRoom({
+      ...SPAIN_TABLE,
+      content: {
+        regions: [
+          { id: "books", label: "ערימת ספרים", x: 30, y: 60, width: 12, height: 15 },
+          { id: "lamp", label: "מנורת שמן", x: 62, y: 58, width: 6, height: 10, reveal: "סוד-מתחת-למנורה" },
+        ],
+      },
+      acceptedAnswers: ["lamp"],
+    });
+
+    expect(view).toMatchObject({ select: 1 });
+    expect(JSON.stringify(view)).not.toContain("סוד-מתחת-למנורה");
+  });
+
   it("sends the same view whichever objects are correct, and never server-only region data", async () => {
     const content = {
       image: "/backgrounds/spain.svg",

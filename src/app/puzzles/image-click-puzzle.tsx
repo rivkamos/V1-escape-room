@@ -33,11 +33,17 @@ export function ImageClickPuzzle({ puzzle, submit, feedback, checking, connected
     (objects?.querySelector<HTMLButtonElement>('[aria-pressed="true"]') ?? objects?.querySelector("button"))?.focus();
   }, [feedback]);
 
+  // While checking, the picks stay as sent, so the verdict is about what the player sees.
+  const locked = solved || checking;
+
   function toggle(id: string) {
-    if (solved) return;
-    setPicked((current) =>
-      current.includes(id) ? current.filter((p) => p !== id) : puzzle.select === 1 ? [id] : [...current, id],
-    );
+    if (locked) return;
+    setPicked((current) => {
+      if (current.includes(id)) return current.filter((p) => p !== id);
+      if (puzzle.select === 1) return [id];
+      // Already enough: the player unpicks one first (the count says so).
+      return current.length >= puzzle.select ? current : [...current, id];
+    });
     setDiscovered((current) => (current.includes(id) ? current : [...current, id]));
   }
 
@@ -77,7 +83,9 @@ export function ImageClickPuzzle({ puzzle, submit, feedback, checking, connected
                 solved && isPicked ? styles.solved : "",
               ].join(" ")}
               style={hotspotPosition(region)}
-              disabled={solved}
+              disabled={locked}
+              // Mouse only: keep the focus where it is, not on this hidden button.
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => toggle(region.id)}
               onMouseEnter={() => setHighlighted(region.id)}
               onMouseLeave={() => setHighlighted(null)}
@@ -105,7 +113,8 @@ export function ImageClickPuzzle({ puzzle, submit, feedback, checking, connected
               className={`${styles.objectButton} ${highlighted === region.id ? styles.highlighted : ""} ${
                 solved && isPicked ? styles.solved : ""
               }`}
-              disabled={solved}
+              // aria-disabled, not disabled: the focus stays on the list while checking.
+              aria-disabled={locked}
               onClick={() => toggle(region.id)}
               onMouseEnter={() => setHighlighted(region.id)}
               onMouseLeave={() => setHighlighted(null)}
@@ -152,11 +161,16 @@ export function ImageClickPuzzle({ puzzle, submit, feedback, checking, connected
   );
 }
 
-/** Centre of the region, as percentages of the picture; the hotspot grows around it to at least 44px. */
+/**
+ * Centre of the region, as percentages of the picture. The hotspot grows around it to at least 44px
+ * and stays whole inside the picture.
+ */
 function hotspotPosition(region: ImageClickRegion): CSSProperties {
+  const edge = "calc(var(--control-min) / 2)";
+  const far = "calc(100% - var(--control-min) / 2)";
   return {
-    insetInlineStart: `${region.x + region.width / 2}%`,
-    insetBlockStart: `${region.y + region.height / 2}%`,
+    insetInlineStart: `clamp(${edge}, ${region.x + region.width / 2}%, ${far})`,
+    insetBlockStart: `clamp(${edge}, ${region.y + region.height / 2}%, ${far})`,
     inlineSize: `${region.width}%`,
     blockSize: `${region.height}%`,
   };
