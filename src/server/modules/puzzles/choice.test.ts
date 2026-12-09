@@ -87,14 +87,15 @@ describe("choice puzzle", () => {
 
   it("accepts every option the author marked correct", async () => {
     const puzzleId = await seedChoice(["גד", "נפתלי"]);
-    const { code } = await openRoom(server, "שרה", "browser-sarah");
-    const { ws } = await enterRoom(server, code, "browser-sarah");
 
-    for (const [answer, correct] of [
+    // A correct answer moves the room on (issue #5), so each option is tried in a fresh room.
+    for (const [i, [answer, correct]] of ([
       ["גד", true],
       ["נפתלי", true],
       ["זבולון", false],
-    ] as const) {
+    ] as const).entries()) {
+      const { code } = await openRoom(server, "שרה", `browser-${i}`);
+      const { ws } = await enterRoom(server, code, `browser-${i}`);
       ws.send({ type: "puzzle_answer", puzzleId, answer });
       expect(await ws.next("puzzle_answer_result")).toMatchObject({ correct });
     }
