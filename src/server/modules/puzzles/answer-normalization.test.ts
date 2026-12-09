@@ -1,0 +1,124 @@
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { FakeClock } from "../../clock";
+import { seedPuzzle } from "../../../../test/support/puzzles";
+import { enterRoom, openRoom } from "../../../../test/support/rooms";
+import { startTestServer, type TestServer, type TestSocket } from "../../../../test/support/test-server";
+
+/**
+ * Answer normalisation (src/server/answers), through the API: a typing puzzle accepts an answer
+ * whatever its niqqud, final letters, spaces, quotes and ktiv male/haser.
+ */
+
+let server: TestServer;
+beforeEach(async () => {
+  server = await startTestServer({ clock: new FakeClock("2026-03-01T10:00:00.000Z") });
+});
+afterEach(async () => {
+  await server.close();
+});
+
+/** A player in a room whose current typing puzzle accepts `accepted`; `verdicts` answers each typed text. */
+async function puzzleAccepting(...accepted: string[]) {
+  const puzzleId = await seedPuzzle(server, { acceptedAnswers: accepted });
+  const { code } = await openRoom(server, "שרה", "browser-sarah");
+  const { ws } = await enterRoom(server, code, "browser-sarah");
+  return { verdicts: (...typed: string[]) => verdicts(ws, puzzleId, typed) };
+}
+
+/** Sends each answer in turn; returns whether each one was accepted. */
+async function verdicts(ws: TestSocket, puzzleId: string, typed: string[]): Promise<boolean[]> {
+  const results: boolean[] = [];
+  for (const answer of typed) {
+    ws.send({ type: "puzzle_answer", puzzleId, answer });
+    results.push((await ws.next<{ correct: boolean }>("puzzle_answer_result")).correct);
+  }
+  return results;
+}
+
+describe("answer normalisation", () => {
+  it("ignores niqqud and cantillation marks", async () => {
+    const { verdicts } = await puzzleAccepting("ירושלים");
+
+    expect(await verdicts("יְרוּשָׁלַיִם", "יְרוּשָׁלַ֫יִם", "יְ֯רוּשָׁלָ֑ם")).toEqual([true, true, true]);
+  });
+
+  it("matches niqqud in the accepted answer against plain typing", async () => {
+    const { verdicts } = await puzzleAccepting("שִׁבְעַת הַמִּינִים");
+
+    expect(await verdicts("שבעת המינים")).toEqual([true]);
+  });
+
+  it("treats final and regular letter forms as the same letter", async () => {
+    const { verdicts } = await puzzleAccepting("ארץ כנען");
+
+    // A final letter typed mid-word, and a regular letter typed at the end of a word.
+    expect(await verdicts("ארצ כנענ", "ארץכנען", "ארץ כנעם")).toEqual([true, true, false]);
+  });
+
+  it("ignores spaces, maqaf and hyphens", async () => {
+    const { verdicts } = await puzzleAccepting("בית המקדש");
+
+    expect(await verdicts("ביתהמקדש", "  בית   המקדש  ", "בית־המקדש", "בית-המקדש", "בית\tהמקדש")).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it("ignores geresh, gershayim and every kind of quote mark", async () => {
+    const { verdicts } = await puzzleAccepting('רמב"ם');
+
+    expect(await verdicts("רמבם", "רמב״ם", "רמב'ם", "רמב“ם", "רמב”ם", "רמב׳׳ם")).toEqual([true, true, true, true, true, true]);
+  });
+
+  it("ignores a geresh on an abbreviation or a foreign sound", async () => {
+    const { verdicts } = await puzzleAccepting("ג'רבה");
+
+    expect(await verdicts("גרבה", "ג׳רבה", "ג`רבה", "ג’רבה")).toEqual([true, true, true, true]);
+  });
+
+  it("accepts ktiv male and ktiv haser of the same word", async () => {
+    const { verdicts } = await puzzleAccepting("שלמה המלך");
+
+    expect(await verdicts("שלומה המלך", "שְׁלֹמֹה הַמֶּלֶךְ")).toEqual([true, true]);
+  });
+
+  it("accepts ktiv haser when the accepted answer is written male", async () => {
+    const { verdicts } = await puzzleAccepting("ירושלים", "דויד");
+
+    expect(await verdicts("ירושלם", "ירשלים", "דוד", "דויד")).toEqual([true, true, true, true]);
+  });
+
+  it("accepts doubled vav and yod of ktiv male", async () => {
+    const { verdicts } = await puzzleAccepting("תקוה");
+
+    expect(await verdicts("תקווה", "תיקווה")).toEqual([true, true]);
+  });
+
+  it("keeps a first vav or yod, so a different word does not match", async () => {
+    const { verdicts } = await puzzleAccepting("יהודה");
+
+    expect(await verdicts("הודה", "יהדה")).toEqual([false, true]);
+  });
+
+  it("still tells different answers apart", async () => {
+    const { verdicts } = await puzzleAccepting("חברון");
+
+    expect(await verdicts("חיפה", "חבר", "חברונים", "'''")).toEqual([false, false, false, false]);
+  });
+
+  it("ignores letter case and accents in Latin answers, and keeps digits", async () => {
+    const { verdicts } = await puzzleAccepting("Rashi 1040");
+
+    expect(await verdicts("rashi1040", "RÁSHI 1040", "rashi 1041")).toEqual([true, true, false]);
+  });
+
+  it("matches Hebrew presentation forms to plain letters", async () => {
+    const { verdicts } = await puzzleAccepting("שבת");
+
+    // U+FB2A (shin with shin dot) and U+FB31 (bet with dagesh), as some keyboards and PDFs produce.
+    expect(await verdicts("שׁבּת")).toEqual([true]);
+  });
+});

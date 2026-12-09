@@ -2,10 +2,13 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import type { WsMessage } from "../../../client/socket";
+import { usePuzzle } from "../../../client/use-puzzle";
 import { useRoom } from "../../../client/use-room";
 import { MAX_PLAYERS } from "../../../shared/rooms";
 import { errorText, texts } from "../../../texts";
+import { PuzzlePanel } from "../../puzzles/puzzle-panel";
 import styles from "../../rooms.module.css";
 import { ChatPanel, useChat } from "./chat-panel";
 
@@ -19,7 +22,18 @@ export default function RoomPage() {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
   const chat = useChat();
-  const { connection, send } = useRoom(code, chat.onMessage);
+  const puzzle = usePuzzle();
+  const { onMessage: chatMessage } = chat;
+  const { handleMessage: puzzleMessage } = puzzle;
+  // Both panels see every frame and keep only their own types.
+  const onMessage = useCallback(
+    (message: WsMessage) => {
+      chatMessage(message);
+      puzzleMessage(message);
+    },
+    [chatMessage, puzzleMessage],
+  );
+  const { connection, send } = useRoom(code, onMessage);
 
   useEffect(() => {
     if (connection.kind === "not_in_room") router.replace(`/?code=${encodeURIComponent(code)}`);
@@ -77,6 +91,8 @@ export default function RoomPage() {
           </div>
           <p className={styles.shareHint}>{texts.room.shareHint}</p>
         </section>
+
+        <PuzzlePanel state={puzzle.state} send={send} />
 
         <section className="panel" aria-labelledby="players-heading">
           <header className={styles.playersHeader}>
