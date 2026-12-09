@@ -1,0 +1,2 @@
+:root { --geniza-bg:#101619; --geniza-surface:#242f33; --geniza-gold:#c9a45d; --geniza-text:#f2e5cb; --geniza-success:#426c60; --geniza-error:#a75b45; --geniza-font-ui:Heebo,Arial,sans-serif; --geniza-font-heading:"Frank Ruhl Libre",Georgia,serif; --geniza-control-min:44px; --geniza-space-1:4px; --geniza-space-2:8px; --geniza-space-3:12px; --geniza-space-4:16px; --geniza-space-6:24px; --geniza-space-8:32px; --geniza-radius:6px; --geniza-motion:180ms; }
+@media (prefers-reduced-motion:reduce){:root{--geniza-motion:0ms;}}
