@@ -1,0 +1,21 @@
+# Render Blueprint: one Web Service runs Next.js + /api + /ws on a single port.
+# Not deployed yet. See README.md "Deploy (Render + Neon)".
+services:
+  - type: web
+    name: v1-escape-room
+    runtime: node
+    # Single instance: WebSocket rooms live in memory (spec "Further Notes").
+    numInstances: 1
+    # Free plan sleeps when idle; use a paid plan for live games.
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build
+    # `npm start` runs pending migrations against DATABASE_URL, then starts the server.
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false # Neon connection string (pooled or direct), with ?sslmode=require
+      - key: ADMIN_PASSWORD
+        sync: false

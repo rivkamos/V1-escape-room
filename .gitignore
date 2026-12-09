@@ -1,0 +1,12 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+# embedded Postgres data directory used by the test suite
+.pg-test-data/
+npm-debug.log*
+coverage/
