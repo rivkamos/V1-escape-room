@@ -4,7 +4,7 @@
  * Whole words only: "shit" is masked, "Shittim" is not. A Hebrew word is also masked after
  * prefix letters (ו, ה, ב, ל, מ, ש, כ), e.g. "והמטומטם". Letter case does not matter.
  * Keep words out that are innocent in common use (כוס = cup, זין = weapon, ass = donkey in
- * biblical English), since the players are often kids reading Tanakh-themed puzzles.
+ * biblical English, dick = a name), since the players are often kids reading Tanakh-themed puzzles.
  */
 export const BAD_WORDS: readonly string[] = [
   // Hebrew
@@ -43,11 +43,9 @@ export const BAD_WORDS: readonly string[] = [
   "bitch",
   "asshole",
   "bastard",
-  "dick",
   "cunt",
   "whore",
   "slut",
-  "crap",
   "idiot",
   "moron",
   "stupid",

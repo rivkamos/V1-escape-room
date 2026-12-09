@@ -70,10 +70,15 @@ export function ChatPanel({
     if (list.current) list.current.scrollTop = list.current.scrollHeight;
   }, [messages.length, off]);
 
+  const text = draft.trim();
+  // Count code points like the server does (an input's maxLength counts UTF-16 units, so an emoji would count twice).
+  const length = [...text].length;
+  const tooLong = length > MAX_CHAT_MESSAGE_LENGTH;
+  const canSend = connected && length > 0 && !tooLong;
+
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const text = draft.trim();
-    if (!text || !connected) return;
+    if (!canSend) return;
     send({ type: "chat_send", text });
     setDraft("");
   }
@@ -120,7 +125,7 @@ export function ChatPanel({
               id="chat-input"
               dir="auto"
               autoComplete="off"
-              maxLength={MAX_CHAT_MESSAGE_LENGTH}
+              aria-invalid={tooLong}
               placeholder={texts.chat.placeholder}
               value={draft}
               onChange={(e) => {
@@ -128,14 +133,14 @@ export function ChatPanel({
                 if (error) clearError();
               }}
             />
-            <button type="submit" className="primary" disabled={!connected || !draft.trim()}>
+            <button type="submit" className="primary" disabled={!canSend}>
               {texts.chat.send}
             </button>
           </form>
           {!connected && <p className={styles.note}>{texts.chat.offline}</p>}
-          {error && (
+          {(error || tooLong) && (
             <p className={styles.error} role="alert">
-              {errorText(error)}
+              {errorText(error ?? "invalid_chat_message")}
             </p>
           )}
         </>
