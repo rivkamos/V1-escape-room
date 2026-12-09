@@ -90,7 +90,7 @@
 
 /* S03: the room page. The chat sits on the inline end (the left in RTL), 300px wide. */
 .room {
-  max-width: 1280px;
+  max-inline-size: 1280px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
   gap: var(--space-4);
