@@ -6,8 +6,9 @@ services:
     runtime: node
     # Single instance: WebSocket rooms live in memory (spec "Further Notes").
     numInstances: 1
-    # Free plan sleeps when idle; use a paid plan for live games.
-    plan: starter
+    # Free plan: the service sleeps after ~15 min idle (first request wakes it, ~1 min).
+    # Switch to a paid plan (e.g. starter) if live games need it always on.
+    plan: free
     buildCommand: npm ci --include=dev && npm run build
     # `npm start` runs pending migrations against DATABASE_URL, then starts the server.
     startCommand: npm start
