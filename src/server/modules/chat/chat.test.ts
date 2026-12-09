@@ -178,13 +178,30 @@ describe("word filter", () => {
   });
 });
 
+const HOUR = 60 * 60_000;
+
 it("refuses a message once the room has closed", async () => {
-  const { code, sarah } = await roomWithTwoPlayers();
-  // Fixture: issue #14 closes inactive rooms; here the room is closed directly.
-  await server.db.query("UPDATE rooms SET status = 'closed' WHERE code = $1", [code]);
+  const { sarah } = await roomWithTwoPlayers();
+  await server.clock.advance(24 * HOUR);
+  await sarah.next("room_closed");
 
   sarah.send({ type: "chat_send", text: "יש פה מישהו?" });
 
-  // Her first frame is the refusal: nothing was published to the room (she would have got it too).
-  expect(await sarah.next()).toEqual({ type: "error", code: "room_closed", requestType: "chat_send" });
+  // Her connection left the closed room, so nothing is published and she gets the refusal.
+  expect(await sarah.next()).toEqual({ type: "error", code: "not_in_room", requestType: "chat_send" });
+});
+
+it("keeps the room open: a chat message counts as activity", async () => {
+  const { code, sarah } = await roomWithTwoPlayers();
+  await server.clock.advance(23 * HOUR);
+  sarah.send({ type: "chat_send", text: "עוד כאן" });
+  await sarah.next("chat_message");
+
+  await server.clock.advance(23 * HOUR);
+
+  const res = await server.request(`/api/rooms/${code}/join`, {
+    method: "POST",
+    body: { nickname: "לאה", browserId: "browser-leah" },
+  });
+  expect(res.status).toBe(200);
 });

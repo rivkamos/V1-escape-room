@@ -24,10 +24,11 @@ migrations/NNNN_name.sql   forward-only SQL migrations
 scripts/migrate.ts         migration CLI
 src/app/                   Next.js App Router pages (client UI)
 src/app/globals.css        theme: CSS variables (--color-*, --font-*, --space-*), .panel, .scene, .ltr
-src/client/                browser-side helpers (socket.ts: open /ws, reconnecting; use-room.ts: live room state; sound.ts: play("correct"); mute.ts: sound-off preference)
+src/client/                browser-side helpers (socket.ts: open /ws, reconnecting; use-room.ts: live room state; sound.ts: play("correct"); mute.ts: sound-off preference; chat-off.ts: chat-off preference; stored-flag.ts: localStorage boolean)
 public/backgrounds/        hand-authored SVG illustrations (cave entrance + 5 zones, no human figures)
 src/shared/protocol.ts     wire types shared by server and browser (WsMessage, WS_PATH)
 src/shared/backgrounds.ts  ZONE_IDS, ZoneId, default zone/cave background URLs
+src/shared/chat.ts         chat wire types and MAX_CHAT_MESSAGE_LENGTH
 src/texts/                 ALL user-facing strings (he.ts)
 src/server/
   app.ts                   createApp({ db, clock, config, next? }): HTTP + WS server
@@ -131,6 +132,7 @@ To show that a message did *not* reach a room, make something happen there after
 Tests go through the public seam only: HTTP `/api/*` and the `/ws` WebSocket. They run against a real Postgres with a fake clock. Do not unit-test internals or mock the database. Put tests next to the module: `src/server/modules/<module>/<topic>.test.ts`. Tests of shared server plumbing (router, WS dispatch) sit next to it (`src/server/http/`), still going through HTTP/WS. The only non-seam test is `test/support/fake-clock.test.ts`, which tests the test infrastructure itself.
 
 - `npm test` starts an embedded Postgres (real binaries via `embedded-postgres`, data in `.pg-test-data/`), creates `escape_room_test`, runs all migrations, and stops it at the end. Set `DATABASE_URL_TEST` to use your own Postgres instead. It gets truncated.
+- Run tests from a folder whose path is ASCII only. `embedded-postgres` initdb fails ("invalid byte sequence for encoding UTF8") when its binaries sit under a non-ASCII path such as this repo's Hebrew folder name. Put worktrees under e.g. `D:/wt/escape-room/<branch>`, and give parallel runs different `PG_TEST_PORT`s.
 - Test files run one at a time (shared DB). `startTestServer()` truncates every table, so each test starts empty. To test a server restart, `await server.close()` and start another with `{ clock: server.clock, keepData: true }`.
 
 ```ts
