@@ -255,6 +255,12 @@ export const he = {
     unsavedFirst: "יש שינויים שלא נשמרו. שמרו לפני אישור.",
     back: "חזרה לרשימה",
     discardConfirm: "יש שינויים שלא נשמרו. לצאת בלי לשמור?",
+    loadDrafts: "טעינת הצעות הטיוטה",
+    loadDraftsHint: "מוסיף את החידות ש-Claude הציע (content/drafts.json) כטיוטות. חידה שכבר נטענה לא תיטען שוב.",
+    draftsLoaded: (added: number, alreadyLoaded: number) =>
+      added === 0
+        ? `כל ${alreadyLoaded} הצעות הטיוטה כבר נמצאות ברשימה. לא נוסף דבר.`
+        : `נוספו ${added} הצעות טיוטה${alreadyLoaded > 0 ? ` (${alreadyLoaded} כבר היו ברשימה)` : ""}. בדקו כל אחת ואשרו אותה.`,
   },
 } as const;
 

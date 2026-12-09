@@ -1,6 +1,6 @@
 "use client";
 
-import type { AdminLoginResult, AdminPuzzle, AdminPuzzleInput } from "../shared/admin";
+import type { AdminLoginResult, AdminPuzzle, AdminPuzzleInput, DraftsLoadResult } from "../shared/admin";
 
 /**
  * Browser side of the admin API (src/server/modules/admin). The login token lives in
@@ -60,6 +60,11 @@ export function savePuzzle(id: string | null, input: AdminPuzzleInput): Promise<
 
 export function setPuzzleStatus(id: string, action: "approve" | "reject"): Promise<ApiResult<AdminPuzzle>> {
   return unwrap(call("POST", `/api/admin/puzzles/${encodeURIComponent(id)}/${action}`));
+}
+
+/** Loads the content drafts (issue #19) as drafts; idempotent. */
+export function loadContentDrafts(): Promise<ApiResult<DraftsLoadResult>> {
+  return call("POST", "/api/admin/drafts");
 }
 
 async function unwrap(request: Promise<ApiResult<{ puzzle: AdminPuzzle }>>): Promise<ApiResult<AdminPuzzle>> {
