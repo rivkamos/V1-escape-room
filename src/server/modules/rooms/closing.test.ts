@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeClock } from "../../clock";
 import { startTestServer, type TestServer } from "../../../../test/support/test-server";
-import { enterRoom, joinOverHttp, openRoom } from "../../../../test/support/rooms";
+import { enterRoom, joinOverHttp, openRoom, settle } from "../../../../test/support/rooms";
 
 const HOUR = 60 * 60_000;
 const JUST_UNDER_24H = 24 * HOUR - 1;
@@ -129,10 +129,10 @@ describe("closing while players are connected", () => {
   it("takes the connections out of the closed room: leaving afterwards tells no one", async () => {
     const { code } = await openRoom(server, "שרה", "browser-sarah");
     const sarah = (await enterRoom(server, code, "browser-sarah")).ws;
-    await sarah.next("chat_history");
     await joinOverHttp(server, code, "רבקה", "browser-rivka");
     const rivka = (await enterRoom(server, code, "browser-rivka")).ws;
     await sarah.next("room_updated");
+    await settle(sarah); // the other join frames (chat_history, puzzle_current...)
 
     await server.clock.advance(24 * HOUR);
     expect(await sarah.next("room_closed")).toEqual({ type: "room_closed" });

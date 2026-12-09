@@ -33,3 +33,17 @@ export async function enterRoom(
   ws.send({ type: "room_join", code, browserId });
   return { ws, state: await ws.next("room_state") };
 }
+
+/**
+ * Reads and drops every frame already sent to `ws` (e.g. the join frames each module sends after
+ * `room_state`: `puzzle_current`, `chat_history`, ...), so the test's next `ws.next()` is whatever it
+ * causes. The server handles a connection's frames in order, so everything sent before the answer to
+ * this probe has arrived by then.
+ */
+export async function settle(ws: TestSocket): Promise<void> {
+  ws.send({ type: "settle_probe" });
+  for (;;) {
+    const frame = await ws.next();
+    if (frame.type === "error" && frame.requestType === "settle_probe") return;
+  }
+}

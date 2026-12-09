@@ -42,6 +42,17 @@ export const he = {
     reconnecting: "החיבור לשרת נותק. מתחברים מחדש...",
     leave: "יציאה מהחדר",
   },
+  puzzle: {
+    heading: "החידה",
+    noPuzzle: "עוד אין חידות מאושרות במערה. חזרו בקרוב.",
+    unsupported: "את החידה הזאת עוד אי אפשר להציג.",
+    answerLabel: "התשובה שלכם",
+    answerHint: "אפשר לכתוב עם ניקוד או בלי, בכתיב מלא או חסר.",
+    submit: "בדיקה",
+    checking: "בודקים...",
+    correct: "נכון! פתרתם את החידה.",
+    wrong: "עדיין לא, נסו כיוון אחר",
+  },
   connection: {
     connecting: "מתחבר לשרת...",
     connected: "מחובר",
@@ -85,6 +96,8 @@ export const he = {
     invalid_browser_id: "לא הצלחנו לזהות את הדפדפן. רעננו את הדף ונסו שוב.",
     // chat
     invalid_chat_message: "אפשר לשלוח הודעה באורך 1 עד 200 תווים.",
+    // puzzles
+    puzzle_not_current: "החידה הזאת כבר לא פתוחה. עברו לחידה הנוכחית.",
   },
 } as const;
 

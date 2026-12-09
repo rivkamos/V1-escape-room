@@ -1,0 +1,86 @@
+/*
+ * Puzzle area of the game screen (S05) and the typing puzzle (07a).
+ * Buttons and inputs take their look and states from globals.css (52px, gold primary, focus ring,
+ * aria-invalid, aria-busy spinner); this file only lays them out. Variables only, logical properties only.
+ */
+
+.puzzle {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  text-align: start;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-h2);
+}
+
+.prompt {
+  margin: 0;
+  font-size: var(--font-size-base);
+  color: var(--color-fg);
+}
+
+.answerForm {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: var(--font-size-label);
+  font-weight: 700;
+  color: var(--color-fg);
+}
+
+.hint {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+}
+
+.answerRow {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1-5);
+}
+
+.answerInput {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: var(--control-height);
+  font-size: 1.25rem;
+}
+
+.answerInput.solved {
+  border-color: var(--color-success);
+}
+
+.check {
+  min-inline-size: 8rem;
+}
+
+/* This player's private verdict, right under the answer field: words, with a coloured edge. */
+.feedback {
+  margin: 0;
+  min-block-size: calc(var(--font-size-label) * var(--line-height));
+  font-size: var(--font-size-label);
+  font-weight: 700;
+}
+
+.correct,
+.wrong {
+  border-inline-start: 3px solid;
+  padding-inline-start: var(--space-1);
+}
+
+.correct {
+  border-color: var(--color-success);
+}
+
+.wrong {
+  border-color: var(--color-warning);
+}
