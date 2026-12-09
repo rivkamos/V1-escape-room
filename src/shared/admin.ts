@@ -57,3 +57,9 @@ export interface AdminLoginResult {
   /** ISO time after which the token is refused (log in again). */
   expiresAt: string;
 }
+
+/** `POST /api/admin/drafts` → 200: how many content drafts (content/drafts.json) were added now, and how many were there already. */
+export interface DraftsLoadResult {
+  added: number;
+  alreadyLoaded: number;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { checkSession, forgetToken, listPuzzles, login, savedToken } from "../../client/admin-api";
+import { checkSession, forgetToken, listPuzzles, loadContentDrafts, login, savedToken } from "../../client/admin-api";
 import type { AdminPuzzle } from "../../shared/admin";
 import { errorText, texts } from "../../texts";
 import styles from "./admin.module.css";
@@ -24,6 +24,11 @@ export function AdminScreen() {
   const [puzzles, setPuzzles] = useState<AdminPuzzle[] | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [lastEdited, setLastEdited] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<{ busy: boolean; notice: string | null; error: string | null }>({
+    busy: false,
+    notice: null,
+    error: null,
+  });
 
   const loggedOut = useCallback((code?: string, resume?: { puzzle: AdminPuzzle | null; draft: Draft }) => {
     forgetToken();
@@ -47,6 +52,19 @@ export function AdminScreen() {
     if (result.ok) setPuzzles(result.value);
     else if (!handleAuthError(result.code)) setListError(errorText(result.code));
   }, [handleAuthError]);
+
+  /** Loads Claude's content drafts (issue #19) into the list as drafts. */
+  const loadDrafts = useCallback(async () => {
+    setDrafts({ busy: true, notice: null, error: null });
+    const result = await loadContentDrafts();
+    if (result.ok) {
+      setDrafts({ busy: false, notice: texts.admin.draftsLoaded(result.value.added, result.value.alreadyLoaded), error: null });
+      void reload();
+    } else {
+      setDrafts({ busy: false, notice: null, error: errorText(result.code) });
+      handleAuthError(result.code);
+    }
+  }, [handleAuthError, reload]);
 
   // sessionStorage exists only in the browser: check a saved login after hydration.
   useEffect(() => {
@@ -118,6 +136,8 @@ export function AdminScreen() {
         setScreen({ name: "edit", puzzle });
       }}
       onLogout={() => loggedOut()}
+      drafts={drafts}
+      onLoadDrafts={() => void loadDrafts()}
     />
   );
 }
@@ -194,6 +214,8 @@ function PuzzleList({
   onRetry,
   onEdit,
   onLogout,
+  drafts,
+  onLoadDrafts,
 }: {
   puzzles: AdminPuzzle[] | null;
   error: string | null;
@@ -201,6 +223,8 @@ function PuzzleList({
   onRetry: () => void;
   onEdit: (puzzle: AdminPuzzle | null) => void;
   onLogout: () => void;
+  drafts: { busy: boolean; notice: string | null; error: string | null };
+  onLoadDrafts: () => void;
 }) {
   const t = texts.admin;
   const focused = useRef(false);
@@ -225,11 +249,25 @@ function PuzzleList({
         <button className="primary" type="button" onClick={() => onEdit(null)}>
           {t.newPuzzle}
         </button>
+        <button type="button" onClick={onLoadDrafts} disabled={drafts.busy} aria-busy={drafts.busy} aria-describedby="load-drafts-hint">
+          {drafts.busy ? t.working : t.loadDrafts}
+        </button>
         <button type="button" onClick={onLogout}>
           {t.logout}
         </button>
       </div>
       <p className={styles.muted}>{t.puzzlesIntro}</p>
+      <p id="load-drafts-hint" className={styles.muted}>
+        {t.loadDraftsHint}
+      </p>
+      <p role="status" className={styles.notice} hidden={!drafts.notice}>
+        {drafts.notice}
+      </p>
+      {drafts.error && (
+        <p className="error-text" role="alert">
+          {drafts.error}
+        </p>
+      )}
 
       {error && (
         <p className="error-text" role="alert">

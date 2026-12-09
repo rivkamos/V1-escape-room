@@ -2,6 +2,7 @@ import { AppError } from "../../errors";
 import type { ApiRequest, ApiResponse, ModuleFactory } from "../../module";
 import type { AdminPuzzle } from "../../../shared/admin";
 import { createAdminAuth } from "./auth";
+import { loadDrafts } from "./drafts";
 import { approvePuzzle, findPuzzle, insertPuzzle, listPuzzles, setStatus, updatePuzzle } from "./repo";
 import { checkTypeData, hasAllHints, isUuid, parsePuzzleInput } from "./validate";
 
@@ -19,6 +20,8 @@ import { checkTypeData, hasAllHints, isUuid, parsePuzzleInput } from "./validate
  * - `POST /api/admin/puzzles/:id/approve` → `{ puzzle }`: loads it into the game. Re-checks the stored
  *   data (`invalid_accepted_answers`, ...) and needs all three hints (`puzzle_hints_missing`).
  * - `POST /api/admin/puzzles/:id/reject` → `{ puzzle }`: takes it out of the game.
+ * - `POST /api/admin/drafts` → `DraftsLoadResult`: loads the content drafts (content/drafts.json, issue #19)
+ *   as drafts. Idempotent: a draft loaded before is left as it is (edited, approved or rejected).
  * Save errors: `invalid_puzzle` (shared fields), `invalid_puzzle_content`, `invalid_accepted_answers`;
  * unknown id: `puzzle_not_found`. Wire types: src/shared/admin.ts.
  *
@@ -107,6 +110,11 @@ export const adminModule: ModuleFactory = ({ db, clock, config }) => {
         method: "POST",
         path: "/api/admin/puzzles/:id/reject",
         handler: guarded(async (req) => found(await setStatus(db, puzzleId(req), "rejected", clock.now()))),
+      },
+      {
+        method: "POST",
+        path: "/api/admin/drafts",
+        handler: guarded(async () => ({ body: await loadDrafts(db, clock.now()) })),
       },
     ],
   };
