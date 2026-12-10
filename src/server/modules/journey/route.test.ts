@@ -76,6 +76,17 @@ describe("the route", () => {
     expect((await sarah.next("room_updated")).room).toMatchObject({ status: "finished" });
   });
 
+  it("closes the game at the exit puzzle even when a puzzle is approved after the room reached it", async () => {
+    const israel = await seedPuzzle(server, { zone: 1, order: 1, acceptedAnswers: ["תמר"] });
+    const exit = await seedPuzzle(server, { zone: 5, order: 2, acceptedAnswers: ["שער"], exit: true });
+    const { sarah } = await sarahsRoom();
+    await solve(sarah, israel, "תמר");
+    await seedPuzzle(server, { zone: 2, order: 1, acceptedAnswers: ["בבל"] });
+
+    expect(await solve(sarah, exit, "שער")).toBeNull();
+    expect((await sarah.next("room_updated")).room).toMatchObject({ status: "finished" });
+  });
+
   it("does not block a game while fewer puzzles are approved: no exit puzzle, the last approved one finishes it", async () => {
     const israel = await seedPuzzle(server, { zone: 1, order: 1, acceptedAnswers: ["תמר"] });
     await seedPuzzle(server, { zone: 5, order: 2, exit: true, status: "draft" });

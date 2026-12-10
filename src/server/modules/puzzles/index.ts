@@ -71,7 +71,9 @@ export const puzzlesModule: ModuleFactory = ({ db, clock, hub, roomFinished }) =
         sendToPlayer(hub, playerId, answerResult(puzzleId, false));
         return;
       }
-      const outcome = await solvePuzzle(db, clock, { roomId, playerId, puzzleId, gameOrder: await gameOrder(db) });
+      // The exit puzzle closes the game (issue #13), even if a puzzle was approved after the room reached it.
+      const order = puzzle.isExitPuzzle ? [] : await gameOrder(db);
+      const outcome = await solvePuzzle(db, clock, { roomId, playerId, puzzleId, gameOrder: order });
       // Another player's answer got there first (or the room moved on meanwhile).
       if (outcome.kind !== "solved") return refuseStale(db, conn, { roomId, puzzleId }, await currentPuzzle(db, roomId));
 

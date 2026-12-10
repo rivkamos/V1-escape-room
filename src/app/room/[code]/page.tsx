@@ -55,9 +55,11 @@ export default function RoomPage() {
   const beforeStart =
     connection.kind !== "ready" ||
     (connection.entry.room.status === "open" && connection.entry.room.clock.startedAt === null);
-  // The room shows the current puzzle's background (its own, else its zone's); the cave before one.
+  // The room shows the current puzzle's background (its own, else its zone's: the exit puzzle stands in
+  // Jerusalem, the route's end); the cave before one.
+  const scenePuzzle = puzzle.state.kind === "ready" ? puzzle.state.puzzle : null;
   useSceneBackground(
-    backgroundFor(backgrounds.backgrounds, !beforeStart && puzzle.state.kind === "ready" ? puzzle.state.puzzle : null),
+    backgroundFor(backgrounds.backgrounds, !beforeStart && scenePuzzle ? { id: scenePuzzle.id, zone: routeZone(scenePuzzle) } : null),
   );
 
   useEffect(() => {
