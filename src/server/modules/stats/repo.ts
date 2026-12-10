@@ -59,7 +59,7 @@ const STATS_SQL = `
   FROM puzzles p LEFT JOIN samples sm ON sm.puzzle_id = p.id
   WHERE $1::uuid IS NULL OR p.id = $1
   GROUP BY p.id
-  ORDER BY p.zone, p.sort_order, p.created_at, p.id`;
+  ORDER BY p.is_exit_puzzle, p.zone, p.sort_order, p.created_at, p.id`;
 
 interface StatsRow {
   id: string;
