@@ -5,8 +5,9 @@ import { enterRoom, openRoom } from "../../../../test/support/rooms";
 import { startTestServer, type TestServer } from "../../../../test/support/test-server";
 
 /**
- * Content drafts (issue #19): Claude's proposals in content/drafts.json are loaded into the admin
- * screen as drafts, the owner approves them there, and only then do they play in a room.
+ * Content puzzles (issue #19): content/drafts.json is loaded approved (owner's decision), on startup
+ * and from the admin button, so the puzzles play with no manual approval. The admin screen can still
+ * edit, reject and re-approve them, and loading again never undoes what the owner did.
  */
 
 let server: TestServer;
@@ -23,6 +24,11 @@ afterEach(async () => {
 
 function admin(path: string, init: { method?: string; body?: unknown } = {}): Promise<Response> {
   return server.request(path, { ...init, headers: { authorization: `Bearer ${token}` } });
+}
+
+/** Every listed puzzle rejected: a test then approves only the one it plays. */
+async function rejectAll(): Promise<void> {
+  for (const p of await listed()) await admin(`/api/admin/puzzles/${p.id}/reject`, { method: "POST" });
 }
 
 async function loadDrafts(): Promise<{ added: number; alreadyLoaded: number }> {
@@ -63,7 +69,7 @@ function wrongAnswer(puzzle: AdminPuzzle): unknown {
   }
 }
 
-describe("loading the content drafts", () => {
+describe("loading the content puzzles", () => {
   it("is for the logged-in admin only", async () => {
     const res = await server.request("/api/admin/drafts", { method: "POST" });
     expect(res.status).toBe(401);
@@ -71,19 +77,19 @@ describe("loading the content drafts", () => {
     expect(await listed()).toEqual([]);
   });
 
-  it("loads 7 puzzles and an exit puzzle over the 5 zones in order, all as drafts", async () => {
+  it("loads 7 puzzles and an exit puzzle over the 5 zones in order, all approved", async () => {
     expect(await loadDrafts()).toEqual({ added: 8, alreadyLoaded: 0 });
 
     const puzzles = await listed();
     expect(puzzles.map((p) => [p.zone, p.order, p.type, p.isExitPuzzle, p.status])).toEqual([
-      [1, 1, "image_click", false, "draft"],
-      [1, 2, "choice", false, "draft"],
-      [2, 1, "text", false, "draft"],
-      [2, 2, "order", false, "draft"],
-      [3, 1, "interactive", false, "draft"],
-      [4, 1, "text", false, "draft"],
-      [5, 1, "choice", false, "draft"],
-      [5, 2, "text", true, "draft"],
+      [1, 1, "image_click", false, "approved"],
+      [1, 2, "choice", false, "approved"],
+      [2, 1, "text", false, "approved"],
+      [2, 2, "order", false, "approved"],
+      [3, 1, "interactive", false, "approved"],
+      [4, 1, "text", false, "approved"],
+      [5, 1, "choice", false, "approved"],
+      [5, 2, "text", true, "approved"],
     ]);
     for (const p of puzzles) {
       expect(p.hints.every((h) => h.trim() !== "")).toBe(true);
@@ -94,8 +100,8 @@ describe("loading the content drafts", () => {
     }
     // The game is 45 minutes: the estimates leave room to spare.
     expect(puzzles.reduce((sum, p) => sum + p.estimatedSeconds, 0)).toBe(2340);
-    // Drafts are not in the game.
-    expect((await newPlayer()).puzzle).toBeNull();
+    // Approved: they are in the game at once.
+    expect((await newPlayer()).puzzle).toMatchObject({ title: "שבעת המינים בפתח המערה" });
   });
 
   it("accepts every text answer in both ktiv male and ktiv haser", async () => {
@@ -109,7 +115,7 @@ describe("loading the content drafts", () => {
     ]);
   });
 
-  it("adds nothing when loaded again, even after the owner edited or approved a draft", async () => {
+  it("adds nothing when loaded again, and keeps what the owner did: an edit stays a draft until re-approved", async () => {
     await loadDrafts();
     const [first, second] = await listed();
     const { id, status, playable, updatedAt, ...input } = first!;
@@ -117,7 +123,6 @@ describe("loading the content drafts", () => {
     void playable;
     void updatedAt;
     expect((await admin(`/api/admin/puzzles/${id}`, { method: "PUT", body: { ...input, title: "כותרת חדשה" } })).status).toBe(200);
-    expect((await admin(`/api/admin/puzzles/${second!.id}/approve`, { method: "POST" })).status).toBe(200);
 
     expect(await loadDrafts()).toEqual({ added: 0, alreadyLoaded: 8 });
 
@@ -125,21 +130,47 @@ describe("loading the content drafts", () => {
     expect(puzzles).toHaveLength(8);
     expect(puzzles[0]).toMatchObject({ id, title: "כותרת חדשה", status: "draft" });
     expect(puzzles[1]).toMatchObject({ id: second!.id, status: "approved" });
+    // The approval button still works on it.
+    expect((await admin(`/api/admin/puzzles/${id}/approve`, { method: "POST" })).status).toBe(200);
+    expect((await listed())[0]).toMatchObject({ id, status: "approved" });
   });
 
-  it("loads a draft the owner rejected only once: it stays rejected", async () => {
+  it("never re-approves a puzzle the owner rejected", async () => {
     await loadDrafts();
     const [first] = await listed();
     await admin(`/api/admin/puzzles/${first!.id}/reject`, { method: "POST" });
 
     expect(await loadDrafts()).toEqual({ added: 0, alreadyLoaded: 8 });
     expect((await listed())[0]).toMatchObject({ id: first!.id, status: "rejected" });
+    // The game skips it: it starts at the next puzzle.
+    expect((await newPlayer()).puzzle).toMatchObject({ title: "השבט שלא קיבל נחלה" });
+  });
+
+  it("loads the exit puzzle as a draft while another exit puzzle is approved (only one may be)", async () => {
+    const other = await admin("/api/admin/puzzles", {
+      method: "POST",
+      body: {
+        zone: 5, order: 9, type: "text", title: "שער אחר", prompt: "?", content: {}, acceptedAnswers: ["שער"],
+        hints: ["א", "ב", "ג"], estimatedSeconds: 60, explanation: "הסבר", sources: "מקור", isExitPuzzle: true,
+      },
+    });
+    expect(other.status).toBe(201);
+    const { puzzle } = (await other.json()) as { puzzle: AdminPuzzle };
+    expect((await admin(`/api/admin/puzzles/${puzzle.id}/approve`, { method: "POST" })).status).toBe(200);
+
+    expect(await loadDrafts()).toEqual({ added: 8, alreadyLoaded: 0 });
+
+    const exits = (await listed()).filter((p) => p.isExitPuzzle);
+    expect(exits.map((p) => [p.title, p.status])).toEqual(
+      expect.arrayContaining([["שער אחר", "approved"], ["השער הגדול", "draft"]]),
+    );
   });
 });
 
-describe("each draft, once approved, plays in a room", () => {
-  it("can be approved, is shown without its answers or hints, refuses a wrong answer and accepts the right one", async () => {
+describe("each content puzzle plays in a room", () => {
+  it("is shown without its answers or hints, refuses a wrong answer and accepts the right one", async () => {
     await loadDrafts();
+    await rejectAll();
     const drafts = await listed();
 
     for (const draft of drafts) {
@@ -177,10 +208,9 @@ describe("each draft, once approved, plays in a room", () => {
     }
   });
 
-  it("all approved, they play through one room in order, from the seven species to the exit gate", async () => {
+  it("as loaded, they play through one room in order, from the seven species to the exit gate", async () => {
     await loadDrafts();
     const drafts = await listed();
-    for (const draft of drafts) await admin(`/api/admin/puzzles/${draft.id}/approve`, { method: "POST" });
 
     const { ws, puzzle } = await newPlayer();
     expect(puzzle).toMatchObject({ title: "שבעת המינים בפתח המערה" });
@@ -212,6 +242,7 @@ describe("each draft, once approved, plays in a room", () => {
 
   it("accepts every listed spelling of the text answers, and the safe code as typed", async () => {
     await loadDrafts();
+    await rejectAll();
     const cases: [title: string, answers: string[]][] = [
       ["הצופן של ירמיהו", ["בבל", "מלך בבל"]],
       ["ירושלים של ליטא", ["וילנה", "וילנא", "ווילנה", "וילניוס"]],
@@ -231,5 +262,48 @@ describe("each draft, once approved, plays in a room", () => {
       }
       await admin(`/api/admin/puzzles/${draft.id}/reject`, { method: "POST" });
     }
+  });
+});
+
+describe("on startup", () => {
+  async function restart(config: { seedContent: boolean }) {
+    await server.close();
+    server = await startTestServer({ clock: server.clock, keepData: true, config });
+    const res = await server.request("/api/admin/login", { method: "POST", body: { password: "test-admin-password" } });
+    token = ((await res.json()) as { token: string }).token;
+  }
+
+  it("loads the content puzzles approved, so a new room plays them with no manual approval", async () => {
+    await restart({ seedContent: true });
+
+    const puzzles = await listed();
+    expect(puzzles).toHaveLength(8);
+    expect(puzzles.every((p) => p.status === "approved")).toBe(true);
+    const { ws, puzzle } = await newPlayer();
+    expect(puzzle).toMatchObject({ title: "שבעת המינים בפתח המערה" });
+    expect(await ws.next("puzzle_progress")).toMatchObject({ progress: { total: 8 } });
+  });
+
+  it("on the next start, leaves the owner's rejections and edits alone and adds nothing", async () => {
+    await restart({ seedContent: true });
+    const [first, second] = await listed();
+    await admin(`/api/admin/puzzles/${first!.id}/reject`, { method: "POST" });
+    const { id, status, playable, updatedAt, ...input } = second!;
+    void status;
+    void playable;
+    void updatedAt;
+    await admin(`/api/admin/puzzles/${id}`, { method: "PUT", body: { ...input, title: "כותרת חדשה" } });
+
+    await restart({ seedContent: true });
+
+    const puzzles = await listed();
+    expect(puzzles).toHaveLength(8);
+    expect(puzzles[0]).toMatchObject({ id: first!.id, status: "rejected" });
+    expect(puzzles[1]).toMatchObject({ id, title: "כותרת חדשה", status: "draft" });
+  });
+
+  it("loads nothing when turned off (SEED_CONTENT=false)", async () => {
+    await restart({ seedContent: false });
+    expect(await listed()).toEqual([]);
   });
 });

@@ -20,7 +20,7 @@ describe("health", () => {
     expect(await res.json()).toEqual({
       status: "ok",
       time: "2026-03-01T10:00:00.000Z",
-      schemaVersion: "0009_one_exit_puzzle",
+      schemaVersion: "0010_approve_content_drafts",
     });
   });
 });

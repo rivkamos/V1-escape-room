@@ -264,12 +264,12 @@ export const he = {
     unsavedFirst: "יש שינויים שלא נשמרו. שמרו לפני אישור.",
     back: "חזרה לרשימה",
     discardConfirm: "יש שינויים שלא נשמרו. לצאת בלי לשמור?",
-    loadDrafts: "טעינת הצעות הטיוטה",
-    loadDraftsHint: "מוסיף את החידות ש-Claude הציע (content/drafts.json) כטיוטות. חידה שכבר נטענה לא תיטען שוב.",
+    loadDrafts: "טעינת חידות התוכן",
+    loadDraftsHint: "מוסיף כחידות מאושרות את החידות מ-content/drafts.json שעוד לא נטענו (השרת עושה זאת גם בכל הפעלה). חידה שכבר נטענה לא תיטען שוב, וגם לא תאושר מחדש אם נדחתה.",
     draftsLoaded: (added: number, alreadyLoaded: number) =>
       added === 0
-        ? `כל ${alreadyLoaded} הצעות הטיוטה כבר נמצאות ברשימה. לא נוסף דבר.`
-        : `נוספו ${added} הצעות טיוטה${alreadyLoaded > 0 ? ` (${alreadyLoaded} כבר היו ברשימה)` : ""}. בדקו כל אחת ואשרו אותה.`,
+        ? `כל ${alreadyLoaded} חידות התוכן כבר נמצאות ברשימה. לא נוסף דבר.`
+        : `נוספו ${added} חידות מאושרות${alreadyLoaded > 0 ? ` (${alreadyLoaded} כבר היו ברשימה)` : ""}. אפשר לערוך או לדחות כל אחת.`,
     /** Room backgrounds (#18): choose or upload a background for each zone and puzzle. */
     backgrounds: {
       open: "רקעי חדר",

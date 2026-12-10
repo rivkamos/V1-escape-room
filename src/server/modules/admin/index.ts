@@ -25,8 +25,9 @@ export { createAdminAuth, type AdminAuth } from "./auth";
  *   The route has one exit puzzle (issue #13): approving an exit puzzle while another one is approved
  *   fails with `exit_puzzle_taken` (409).
  * - `POST /api/admin/puzzles/:id/reject` → `{ puzzle }`: takes it out of the game.
- * - `POST /api/admin/drafts` → `DraftsLoadResult`: loads the content drafts (content/drafts.json, issue #19)
- *   as drafts. Idempotent: a draft loaded before is left as it is (edited, approved or rejected).
+ * - `POST /api/admin/drafts` → `DraftsLoadResult`: loads the content puzzles (content/drafts.json, issue #19)
+ *   approved, as the server also does on startup (`config.seedContent`). Idempotent: a puzzle loaded
+ *   before is left as it is (edited, approved or rejected).
  * Save errors: `invalid_puzzle` (shared fields), `invalid_puzzle_content`, `invalid_accepted_answers`;
  * unknown id: `puzzle_not_found`. Wire types: src/shared/admin.ts.
  *
@@ -58,6 +59,12 @@ export const adminModule: ModuleFactory = ({ db, clock, config }) => {
 
   return {
     name: "admin",
+    // The content puzzles play approved from the first run, with no manual approval (owner's decision).
+    async start() {
+      if (!config.seedContent) return;
+      const { added } = await loadDrafts(db, clock.now());
+      if (added > 0) console.log(`Loaded ${added} content puzzles (content/drafts.json), approved`);
+    },
     routes: [
       {
         method: "POST",

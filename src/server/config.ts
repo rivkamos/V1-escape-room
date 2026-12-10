@@ -4,6 +4,11 @@ export interface Config {
   /** From ADMIN_PASSWORD. Undefined in development disables the admin screen; required in production. */
   adminPassword: string | undefined;
   production: boolean;
+  /**
+   * From SEED_CONTENT (default on; "false" or "0" turns it off). On startup, load the content puzzles of
+   * content/drafts.json that are not in the database yet, approved (owner's decision). Off in tests.
+   */
+  seedContent: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -17,5 +22,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     databaseUrl,
     adminPassword,
     production,
+    seedContent: !/^(false|0)$/i.test(env.SEED_CONTENT ?? ""),
   };
 }

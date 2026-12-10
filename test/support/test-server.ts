@@ -41,6 +41,7 @@ export async function startTestServer(
     databaseUrl: inject("databaseUrl"),
     adminPassword: "test-admin-password",
     production: false,
+    seedContent: false,
     ...options.config,
   };
   const app = createApp({ db, clock, config });

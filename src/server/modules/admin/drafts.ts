@@ -15,8 +15,10 @@ export function contentDrafts(): { seedKey: string; input: AdminPuzzleInput }[] 
 }
 
 /**
- * Loads every draft that is not in the database yet, with status draft (never approved here).
- * Idempotent: a draft already loaded (by its `seedKey`) is left as it is, whatever the owner did with it.
+ * Loads every content puzzle that is not in the database yet, approved (owner's decision: they play
+ * without a manual approval; the admin screen can still edit, reject or re-approve them). Runs on
+ * startup (`config.seedContent`) and from the admin button. Idempotent: a puzzle already loaded (by its
+ * `seedKey`) is left as it is, whatever the owner did with it, so a rejected one is never re-approved.
  */
 export async function loadDrafts(db: pg.Pool, at: Date): Promise<DraftsLoadResult> {
   const seeds = contentDrafts();

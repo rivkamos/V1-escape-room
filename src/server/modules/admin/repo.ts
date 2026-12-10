@@ -48,8 +48,9 @@ export async function insertPuzzle(db: pg.Pool, input: AdminPuzzleInput, at: Dat
 }
 
 /**
- * Inserts a content draft (issue #19) as a draft, unless a puzzle with this `seedKey` exists.
- * Returns whether it was inserted.
+ * Inserts a content puzzle (issue #19) approved (owner's decision), unless a puzzle with this `seedKey`
+ * exists: one loaded before keeps whatever the owner did with it (edited, approved or rejected). An exit
+ * puzzle is inserted as a draft while another exit puzzle is approved. Returns whether it was inserted.
  */
 export async function insertSeedPuzzle(
   db: pg.Pool | pg.PoolClient,
@@ -61,7 +62,11 @@ export async function insertSeedPuzzle(
     `INSERT INTO puzzles (zone, sort_order, interaction_type, title, prompt, content, accepted_answers,
        hint_small, hint_big, hint_solution, estimated_seconds, explanation, sources, is_exit_puzzle,
        status, created_at, updated_at, seed_key)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'draft', $15, $15, $16)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+       -- Approved, except an exit puzzle while another exit puzzle is approved (only one may be).
+       CASE WHEN $14::boolean AND EXISTS (SELECT 1 FROM puzzles WHERE status = 'approved' AND is_exit_puzzle)
+         THEN 'draft' ELSE 'approved' END,
+       $15, $15, $16)
      ON CONFLICT (seed_key) DO NOTHING`,
     [...inputValues(input), at, seedKey],
   );
