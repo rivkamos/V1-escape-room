@@ -22,6 +22,8 @@ export interface PuzzleFixture {
   explanation?: string;
   sources?: string;
   status?: "draft" | "approved" | "rejected";
+  /** The route's exit puzzle (issue #13). Default false. */
+  exit?: boolean;
 }
 
 /** Inserts one puzzle; returns its id. */
@@ -30,8 +32,9 @@ export async function seedPuzzle(server: TestServer, fixture: PuzzleFixture = {}
   const [small, big, solution] = fixture.hints ?? ["רמז קטן", "רמז גדול", "פתרון מלא"];
   const { rows } = await server.db.query<{ id: string }>(
     `INSERT INTO puzzles (zone, sort_order, interaction_type, title, prompt, content, accepted_answers,
-       hint_small, hint_big, hint_solution, estimated_seconds, explanation, sources, status, created_at, updated_at)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15)
+       hint_small, hint_big, hint_solution, estimated_seconds, explanation, sources, status, created_at, updated_at,
+       is_exit_puzzle)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16)
      RETURNING id`,
     [
       fixture.zone ?? 1,
@@ -49,6 +52,7 @@ export async function seedPuzzle(server: TestServer, fixture: PuzzleFixture = {}
       fixture.sources ?? "מקור",
       fixture.status ?? "approved",
       now,
+      fixture.exit ?? false,
     ],
   );
   return rows[0]!.id;

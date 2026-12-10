@@ -4,6 +4,7 @@ import { backgroundsModule } from "./backgrounds";
 import { chatModule } from "./chat";
 import { healthModule } from "./health";
 import { hintsModule } from "./hints";
+import { journeyModule } from "./journey";
 import { puzzlesModule } from "./puzzles";
 import { roomsModule } from "./rooms";
 import { statsModule } from "./stats";
@@ -21,4 +22,5 @@ export const allModules: ModuleFactory[] = [
   adminModule,
   statsModule,
   backgroundsModule,
+  journeyModule,
 ];

@@ -33,6 +33,16 @@ export function createApp(deps: AppDeps) {
     async roomJoined(conn, member) {
       for (const m of modules) await m.onRoomJoin?.(conn, member);
     },
+    async roomFinished(roomId) {
+      // The game is already over: one module's failure must neither fail the solve nor stop the others.
+      for (const m of modules) {
+        try {
+          await m.onRoomFinished?.(roomId);
+        } catch (err) {
+          console.error(`onRoomFinished of module ${m.name} failed`, err);
+        }
+      }
+    },
   };
   const modules = allModules.map((factory) => factory(ctx));
   const handleApi = createApiHandler(modules.flatMap((m) => m.routes ?? []));

@@ -1,0 +1,355 @@
+/* The journey (issue #13): story intro (S04), header zone name and journey map (S05), zone transition
+   (S07), exit gate (S08), end screen (S09). Colours come from globals.css. */
+
+/* ---- S05 header: zone name on the inline start (right), timer in the centre ---- */
+
+/* Overrides the header's flex centring (game-timer.module.css) with three columns. */
+header.header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.zoneName {
+  margin: 0;
+  justify-self: start;
+  font-family: var(--font-display);
+  font-size: 1.375rem;
+  font-weight: 700;
+  color: var(--color-accent-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- S05 journey map: a 72px row ---- */
+
+.map {
+  grid-column: 1 / -1;
+  min-block-size: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-inline: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-small);
+}
+
+.zones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+}
+
+.zone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--control-min);
+  padding-block: var(--space-half);
+  padding-inline: var(--space-1-5);
+  border: 2px solid transparent;
+  border-radius: var(--radius-small);
+  color: var(--color-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.zone[data-state="done"] {
+  color: var(--color-success-text);
+}
+
+/* The current zone: framed in gold, its name in full colour. */
+.zone[data-state="current"] {
+  border-color: var(--color-accent);
+  background: var(--color-surface-raised);
+  color: var(--color-fg);
+  font-weight: 700;
+}
+
+.symbol {
+  inline-size: 28px;
+  block-size: 28px;
+  flex: none;
+}
+
+.zone[data-state="current"] .symbol {
+  color: var(--color-accent-strong);
+}
+
+.zoneLabel {
+  line-height: 1.2;
+}
+
+.zoneState {
+  display: inline-flex;
+  flex: none;
+}
+
+.mapCounter {
+  margin: 0;
+  flex: none;
+  font-size: var(--font-size-label);
+  font-weight: 700;
+  color: var(--color-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- S07 zone transition: a short veil over the new scene ---- */
+
+.transition {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  background: var(--color-bg);
+  opacity: 0;
+  animation: veil var(--motion-zone) var(--ease) forwards;
+}
+
+.transitionText {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+  animation: rise var(--motion-zone) var(--ease) forwards;
+}
+
+.transitionText p {
+  margin: 0;
+}
+
+.transitionZoneOf {
+  font-size: var(--font-size-label);
+  color: var(--color-muted);
+}
+
+.transitionName {
+  font-family: var(--font-display);
+  font-size: var(--font-size-zone-title);
+  font-weight: 700;
+  color: var(--color-accent-strong);
+}
+
+.transitionLine {
+  color: var(--color-fg);
+}
+
+.transitionProgress {
+  font-size: var(--font-size-label);
+  color: var(--color-muted);
+}
+
+@keyframes veil {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.94;
+  }
+  70% {
+    opacity: 0.94;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  0% {
+    transform: translateY(12px);
+  }
+  40% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+/* Reduced motion: a static switch. The scene, the map and the header change at once. */
+@media (prefers-reduced-motion: reduce) {
+  .transition {
+    display: none;
+  }
+}
+
+/* ---- S04 story intro ---- */
+
+.intro {
+  max-inline-size: 44rem;
+}
+
+.intro h2 {
+  font-family: var(--font-display);
+  font-size: var(--font-size-zone-title);
+  color: var(--color-accent-strong);
+}
+
+.story p {
+  margin-block: 0 var(--space-1-5);
+  line-height: var(--line-height);
+}
+
+.story p:last-child {
+  margin-block-end: 0;
+}
+
+/* ---- S08 exit gate ---- */
+
+.gate {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  border-color: var(--color-accent);
+}
+
+.gateIcon {
+  inline-size: 120px;
+  block-size: 120px;
+  flex: none;
+  color: var(--color-accent-strong);
+}
+
+.gateLabel {
+  display: inline-block;
+  margin: 0;
+  padding-inline: var(--space-1-5);
+  padding-block: var(--space-half);
+  border-radius: var(--radius-small);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-size: var(--font-size-label);
+  font-weight: 700;
+}
+
+.gateHeading {
+  margin-block: var(--space-1) 0;
+  font-family: var(--font-display);
+  font-size: var(--font-size-zone-title);
+  color: var(--color-accent-strong);
+}
+
+.gateNote {
+  margin-block: var(--space-1) 0;
+}
+
+/* ---- S09 end screen ---- */
+
+.end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  text-align: center;
+}
+
+.endGate {
+  inline-size: 96px;
+  block-size: 96px;
+  color: var(--color-accent-strong);
+}
+
+.endTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 3rem;
+  color: var(--color-accent-strong);
+}
+
+.endTitle[data-late] {
+  color: var(--color-amber);
+}
+
+.endNote {
+  margin: 0;
+}
+
+.total {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1-5);
+}
+
+.totalLabel {
+  font-size: var(--font-size-label);
+  color: var(--color-muted);
+}
+
+.totalDigits {
+  font-size: var(--font-size-timer);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.endPart {
+  align-self: stretch;
+  text-align: start;
+}
+
+.endPart h3 {
+  margin-block: var(--space-2) var(--space-1);
+}
+
+.solves,
+.hints {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.solves li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-block-size: var(--control-min);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-small);
+  background: var(--color-surface-raised);
+}
+
+.solveNumber {
+  color: var(--color-muted);
+  font-size: var(--font-size-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.solveTitle {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.solveZone {
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.solver {
+  color: var(--color-success-text);
+}
+
+.hints li,
+.hintLine {
+  margin: 0;
+}
+
+.home {
+  margin-block-start: var(--space-2);
+}

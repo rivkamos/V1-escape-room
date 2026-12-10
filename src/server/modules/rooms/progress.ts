@@ -40,8 +40,11 @@ export interface Solve {
 }
 
 export type SolveOutcome =
-  /** This answer solved the puzzle. `nextPuzzleId` is null when it was the last one (the room is finished). */
-  | { kind: "solved"; solve: Solve; nextPuzzleId: string | null }
+  /**
+   * This answer solved the puzzle. `nextPuzzleId` is null when it was the last one (the room is finished).
+   * `startedGame`: nobody had pressed start, so this solve started the game clock (the room's view changed).
+   */
+  | { kind: "solved"; solve: Solve; nextPuzzleId: string | null; startedGame: boolean }
   /** The room had already solved the puzzle (another player was first). Nothing was recorded. */
   | { kind: "already_solved" }
   /** The puzzle is not the room's current one and the room never solved it. */
@@ -107,8 +110,8 @@ export async function solvePuzzle(
   const { roomId, playerId, puzzleId, gameOrder } = input;
   const now = clock.now();
   const outcome = await inTransaction<SolveOutcome>(db, async (client) => {
-    const { rows } = await client.query<{ current_puzzle_id: string | null; status: string }>(
-      "SELECT current_puzzle_id, status FROM rooms WHERE id = $1 FOR UPDATE",
+    const { rows } = await client.query<{ current_puzzle_id: string | null; status: string; game_started_at: Date | null }>(
+      "SELECT current_puzzle_id, status, game_started_at FROM rooms WHERE id = $1 FOR UPDATE",
       [roomId],
     );
     const room = rows[0];
@@ -138,6 +141,7 @@ export async function solvePuzzle(
       kind: "solved",
       solve: { puzzleId, playerId, nickname: inserted[0]?.nickname ?? null, solvedAt: now },
       nextPuzzleId,
+      startedGame: room.game_started_at === null,
     };
   });
   // After the commit, so listeners (the automatic hint, #8) read the room's new position.

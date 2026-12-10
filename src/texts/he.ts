@@ -175,6 +175,8 @@ export const he = {
     background_file_type: "אפשר להעלות רק תמונה מסוג WEBP, AVIF, PNG, JPEG או SVG.",
     background_in_use: "חידת לחיצה בתמונה משתמשת בתמונה הזאת. החליפו שם את התמונה ואז מחקו אותה.",
     background_file_unsafe: "קובץ ה-SVG מכיל סקריפט או תוכן פעיל, ולכן לא נשמר.",
+    // journey (issue #13)
+    exit_puzzle_taken: "כבר יש חידת יציאה מאושרת, ובמסלול יש חידת יציאה אחת בלבד. דחו את הקיימת או בטלו את הסימון בחידה הזאת.",
   },
   /** Admin screen (/admin): a plain tool for the product owner. */
   admin: {
@@ -348,6 +350,68 @@ export const he = {
     startNote: "שעון של 45 דקות יתחיל לכל החדר יחד. אפשר להתחיל גם לבד, ומי שיצטרף אחר כך ייכנס לזמן שנותר. אחרי 45 דקות אפשר להמשיך לשחק.",
     start: "התחלת המסע",
     starting: "מתחילים...",
+  },
+  /** The journey (issue #13): story intro (S04), journey map, zone transition (S07), exit (S08), end (S09). */
+  journey: {
+    /** Route order, right to left on the map. Index 0 = zone 1. */
+    zoneNames: ["ארץ ישראל והשבטים", "בבל", "ספרד", "מזרח אירופה", "ירושלים"],
+    /** DRAFT for the owner's approval: one line per zone, shown in the zone transition. */
+    zoneLines: [
+      "אבן גיר, שבעת המינים ונחלות השבטים.",
+      "לבנים כחולות ולוחות חרס על גדות הנהר.",
+      "קשתות מעוטרות, אריחי טורקיז וספרים פתוחים.",
+      "מדפי עץ, אור נרות וספרים שעברו מיד ליד.",
+      "אבן ירושלמית ושער גדול באור זהוב.",
+    ],
+    /**
+     * S04 story intro. DRAFT for the owner's approval (UI-UX-SPEC ch. 03: "final story wording to be
+     * approved"). No video.
+     */
+    intro: {
+      heading: "מערת הגניזה",
+      paragraphs: [
+        "מתחת לבית מדרש עתיק נמצאה מערה חתומה. במשך דורות הניחו בה דפים, ספרים וחפצים שאסור היה לזרוק: זו הגניזה.",
+        "המערה מחולקת לחמישה אזורים: ארץ ישראל והשבטים, בבל, ספרד, מזרח אירופה וירושלים. בכל אזור מחכות חידות, וכל חידה שתפתרו פותחת את הדרך הלאה.",
+        "בסוף הדרך עומד שער גדול. כדי לצאת דרכו תצטרכו לחבר יחד את כל מה שגיליתם בדרך.",
+        "יש לכם 45 דקות, ואחריהן אפשר להמשיך. משחקים יחד: כל אחד יכול לענות, ותשובה נכונה של אחד מקדמת את כולם.",
+      ],
+      enter: "כניסה למערה",
+      entering: "נכנסים...",
+    },
+    map: {
+      label: "מפת המסע",
+      done: "הושלם",
+      current: "האזור הנוכחי",
+      locked: "נעול",
+      zone: (number: number, name: string, state: string) => `אזור ${number}, ${name}: ${state}`,
+    },
+    /** The header's zone name. */
+    zoneHeading: (number: number, name: string) => `אזור ${number}: ${name}`,
+    transition: {
+      zoneOf: (number: number, count: number) => `אזור ${number} מתוך ${count}`,
+      progress: (solved: number, total: number) => `פתרתם ${solved} מתוך ${total} חידות`,
+      announce: (number: number, name: string) => `עברתם לאזור ${number}: ${name}`,
+    },
+    exit: {
+      label: "החידה האחרונה",
+      heading: "שער היציאה",
+      note: "חידה אחת מפרידה ביניכם לבין היציאה מהמערה. היא מחברת את מה שגיליתם בדרך.",
+    },
+    end: {
+      inTime: "יצאתם מהמערה!",
+      late: "יצאתם באיחור",
+      inTimeNote: "פתחתם את השער בתוך 45 הדקות.",
+      lateNote: "השעון עבר את 45 הדקות, ואתם המשכתם עד שפתחתם את השער.",
+      totalTime: "זמן כולל",
+      puzzlesHeading: "החידות ומי פתר אותן",
+      puzzle: (number: number) => `חידה ${number}`,
+      solvedBy: "נפתרה על ידי",
+      hintsHeading: "רמזים",
+      manualHints: (count: number) => (count === 1 ? "רמז אחד נפתח בבקשה" : `${count} רמזים נפתחו בבקשה`),
+      autoHints: (count: number) => (count === 1 ? "רמז אוטומטי אחד" : `${count} רמזים אוטומטיים`),
+      noHints: "יצאתם בלי אף רמז.",
+      backHome: "חזרה למסך הפתיחה",
+    },
   },
 } as const;
 

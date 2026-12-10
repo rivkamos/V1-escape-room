@@ -16,6 +16,11 @@ export interface AppContext {
    * rooms module after it sends `room_state`; other modules do not call it.
    */
   roomJoined(conn: Connection, member: RoomMember): Promise<void>;
+  /**
+   * Runs every module's `onRoomFinished` once a room has solved its last puzzle (issue #13). Called by
+   * the puzzles module after it pushed the finished `room_updated`; other modules do not call it.
+   */
+  roomFinished(roomId: string): Promise<void>;
 }
 
 /** The room and player a WebSocket connection belongs to after `room_join` (see modules/rooms/channels.ts). */
@@ -77,6 +82,11 @@ export interface ServerModule {
    * connection your module's part of the full state here (e.g. chat history, opened hints).
    */
   onRoomJoin?(conn: Connection, member: RoomMember): Promise<void> | void;
+  /**
+   * Called once when a room finishes (its last puzzle solved, `rooms.status` now `finished`), after
+   * everyone in it got the finished `room_updated`. Push your end-of-game state to the room here.
+   */
+  onRoomFinished?(roomId: string): Promise<void> | void;
   /**
    * Called once before the server starts listening (e.g. catch-up work after the server slept, then
    * schedule `clock` timers). Awaited. Timers it starts must be cancelled in `stop`.

@@ -28,12 +28,14 @@ interface PuzzleRow {
  * The game's fixed order: the ids of every approved puzzle of an implemented type, by zone, then
  * order within the zone. Drafts and rejected puzzles never load, so editing content in the database
  * (admin screen) changes the game without a code change.
+ * Fixed route (issue #13): the exit puzzle (`is_exit_puzzle`) always comes last, whatever its zone and
+ * order, so solving it closes the game. At most one approved exit puzzle exists (migration 0009).
  */
 export async function gameOrder(db: Queryable): Promise<string[]> {
   const { rows } = await db.query<{ id: string }>(
     `SELECT id FROM puzzles
      WHERE status = 'approved' AND interaction_type = ANY($1)
-     ORDER BY zone, sort_order, created_at, id`,
+     ORDER BY is_exit_puzzle, zone, sort_order, created_at, id`,
     [implementedTypes],
   );
   return rows.map((r) => r.id);

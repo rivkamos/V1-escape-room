@@ -80,6 +80,8 @@ describe("a correct answer", () => {
       sources: "במדבר לב",
     };
     for (const ws of [sarah, rivka]) {
+      // Nobody pressed start: this first solve started the clock, so the room view comes first.
+      expect(await ws.next()).toMatchObject({ type: "room_updated", room: { clock: { startedAt: "2026-03-01T10:01:30.000Z" } } });
       expect(await ws.next()).toEqual({ type: "puzzle_solved", solve });
       expect(await ws.next()).toEqual({
         type: "puzzle_progress",

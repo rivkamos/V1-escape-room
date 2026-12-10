@@ -28,6 +28,11 @@ export interface PuzzleViewBase {
   order: number;
   title: string;
   prompt: string;
+  /**
+   * Present (true) only on the exit puzzle (issue #13, S08): the route's last puzzle, whose solve
+   * closes the game. Absent on every other puzzle.
+   */
+  exit?: true;
 }
 
 /** A free-typing puzzle: the question is all the player sees. */
