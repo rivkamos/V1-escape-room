@@ -1,5 +1,5 @@
 # Render Blueprint: one Web Service runs Next.js + /api + /ws on a single port.
-# Not deployed yet. See README.md "Deploy (Render + Neon)".
+# See README.md "Deploy (Render + Neon)".
 services:
   - type: web
     name: v1-escape-room

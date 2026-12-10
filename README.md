@@ -17,8 +17,6 @@ npm test                  # starts an embedded Postgres automatically
 
 ## Deploy (Render + Neon)
 
-Not deployed yet; these steps are untested.
-
 1. **Neon**: create a project and database. Copy the connection string (keep `?sslmode=require`).
 2. **Render**: New → Blueprint → this repo. `render.yaml` defines one Web Service.
    Set the secret env vars `DATABASE_URL` and `ADMIN_PASSWORD` in the dashboard.
@@ -27,7 +25,11 @@ Not deployed yet; these steps are untested.
 4. Verify:
    - `https://<service>.onrender.com/` shows the Hebrew RTL home page, with "מחובר" at the bottom
      (the page opened `/ws` and got an `echo` reply).
-   - `https://<service>.onrender.com/api/health` returns `{"status":"ok","schemaVersion":"0002_players_join_order",...}`,
+   - `https://<service>.onrender.com/api/health` returns `{"status":"ok","schemaVersion":"<newest file in migrations/>",...}`,
      which proves the database is reachable and migrated.
+   - If `schemaVersion` is older than the newest file in `migrations/`, the service is not running the
+     current `main`: in the Render dashboard, check that Auto-Deploy is on for `main`, and look under
+     Events for a failed build or start (a failed deploy keeps the previous version live). Then run
+     Manual Deploy → "Deploy latest commit".
 
 Keep the service on a single instance: WebSocket connections are held in memory.
